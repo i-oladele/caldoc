@@ -1,50 +1,54 @@
-# Welcome to your Expo app 👋
+# CalDoc
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**50 clinical calculators across 14 specialties, in one fast app for iOS, Android and the web.**
 
-## Get started
+Live (web): [caldoc-six.vercel.app](https://caldoc-six.vercel.app)
 
-1. Install dependencies
+Doctors reach for calculators all day: CHA₂DS₂-VASc before anticoagulation, CURB-65 for pneumonia, MELD for liver disease, eGFR before dosing. CalDoc keeps them in one place, checks the inputs, and returns the result with a plain interpretation, colour-coded by severity.
 
-   ```bash
-   npm install
-   ```
+> **For clinicians, as a decision aid.** Results support clinical judgement and do not replace it. Always check the formula and reference for the calculator you use.
 
-2. Start the app
+## Calculators
 
-   ```bash
-   npx expo start
-   ```
+| Specialty | Calculators |
+| --- | ---: |
+| Cardiology | 9 |
+| Respiratory | 7 |
+| Critical care | 5 |
+| Metabolism | 5 |
+| General | 4 |
+| Nephrology | 4 |
+| Paediatrics | 4 |
+| Hepatology | 3 |
+| Pharmacology | 3 |
+| Haematology | 2 |
+| Gastroenterology, neurology, obstetrics, surgery | 1 each |
 
-In the output, you'll find options to open the app in a
+They include CHA₂DS₂-VASc, Framingham and Reynolds risk, corrected QT, SOFA and APACHE II, CURB-65, Wells (DVT), Child-Pugh and MELD, eGFR, creatinine clearance and FENa, anion gap and corrected calcium, Glasgow Coma Scale (adult and paediatric), APGAR, gestational age, paediatric and weight-based infusion dosing, and the Alvarado score.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## How it works
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Each calculator is a single configuration file in `app/calculator/config/categories/<specialty>/` that declares:
 
-## Get a fresh project
+- its **input fields** (number, select, radio, checkbox or date), with units and ranges;
+- a **validate** function that catches missing or implausible values before calculating;
+- a **calculate** function that returns the result, an interpretation and a status (`success`, `warning` or `danger`) that sets the result's colour;
+- the **formula** and **references** it is based on.
 
-When you're ready, run:
+One shared form and result screen render every calculator from its configuration, so adding a calculator means adding one file. Users can switch units where it matters (for example, eGFR) and save favourites for quick access.
+
+## Tech stack
+
+- React Native with Expo and Expo Router (file-based routing)
+- TypeScript
+- AsyncStorage for saved favourites
+- Web build deployed on Vercel
+
+## Running it locally
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Then open it in Expo Go, an iOS simulator, an Android emulator or the browser.
