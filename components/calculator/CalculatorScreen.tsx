@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatResult, initialValues, runCalculator, unitKey, unitSetKey } from '@/calculators/form';
+import { formatResult, initialValues, runCalculator, unitKey, unitSetKey, withUnit } from '@/calculators/form';
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { useUnitPreferences } from '@/context/UnitPreferencesContext';
@@ -55,11 +55,13 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
   }, []);
 
   const handleChange = (key: string, value: string | boolean) => {
-    setValues(prev => ({ ...prev, [key]: value }));
-    // A unit chosen here becomes the default for the same kind of value everywhere.
     const unitField = config.fields.find(field => field.units && unitKey(field.id) === key);
     if (unitField?.units && typeof value === 'string') {
+      setValues(prev => withUnit(config, prev, unitField.id, value));
+      // A unit chosen here becomes the default for the same kind of value everywhere.
       setPreferredUnit(unitSetKey(unitField.units), value);
+    } else {
+      setValues(prev => ({ ...prev, [key]: value }));
     }
     const fieldId = unitField ? unitField.id : key;
     // A result shown next to edited inputs would be out of date.

@@ -37,6 +37,25 @@ export function initialValues(
 const isBlank = (value: CalculatorValues[string] | undefined) =>
   value === undefined || value === false || (typeof value === 'string' && value.trim() === '');
 
+/**
+ * Sets the unit of one field, and of every other field in the form that is measured in the same
+ * units and is still empty (choosing µmol/L for bilirubin also sets an empty creatinine to µmol/L).
+ * A field that already has a value keeps its unit, so its meaning never changes behind the user.
+ */
+export function withUnit(config: CalculatorConfig, values: CalculatorValues, fieldId: string, unit: string): CalculatorValues {
+  const field = config.fields.find(f => f.id === fieldId);
+  if (!field?.units) return values;
+  const set = unitSetKey(field.units);
+  const next: CalculatorValues = { ...values, [unitKey(fieldId)]: unit };
+  for (const other of config.fields) {
+    if (other === field || !other.units || unitSetKey(other.units) !== set) continue;
+    if (isBlank(values[other.id]) && other.units.some(u => u.value === unit)) {
+      next[unitKey(other.id)] = unit;
+    }
+  }
+  return next;
+}
+
 /** A decimal comma that could also be a thousands separator, such as 1,200. */
 const AMBIGUOUS_COMMA = /^-?[1-9]\d{0,2}(,\d{3})+$/;
 const NUMBER = /^-?(\d+\.?\d*|\.\d+)$/;

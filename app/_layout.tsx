@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Logo from '@/assets/svg/logo.svg';
+import { DisclaimerGate } from '@/components/Disclaimer';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { UnitPreferencesProvider } from '@/context/UnitPreferencesContext';
 
@@ -50,30 +51,32 @@ export default function RootLayout() {
     return null;
   }
 
+  const headerOptions = {
+    headerShown: true,
+    headerTitle: () => <HeaderBrand />,
+    headerBackButtonDisplayMode: 'minimal' as const,
+    headerTintColor: '#3D50B5',
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: '#FFFFFF' },
+  };
+
   return (
     <FavoritesProvider>
       <UnitPreferencesProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'slide_from_right',
-          contentStyle: { backgroundColor: '#FFFFFF' },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="calculator/[id]"
-          options={{
-            headerShown: true,
-            headerTitle: () => <HeaderBrand />,
-            headerBackButtonDisplayMode: 'minimal',
-            headerTintColor: '#3D50B5',
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: '#FFFFFF' },
-          }}
-        />
-      </Stack>
+        <StatusBar style="dark" />
+        <DisclaimerGate>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              contentStyle: { backgroundColor: '#FFFFFF' },
+            }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="calculator/[id]" options={headerOptions} />
+            <Stack.Screen name="about" options={{ ...headerOptions, title: 'About' }} />
+          </Stack>
+        </DisclaimerGate>
       </UnitPreferencesProvider>
     </FavoritesProvider>
   );

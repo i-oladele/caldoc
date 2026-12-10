@@ -41,10 +41,9 @@ export const bloodOxygenConfig: CalculatorConfig = {
     }
   ],
   calculate: (values: CalculatorValues) => {
-    // Safely parse values, defaulting to 0 if not present or invalid
-    const hgb = typeof values.hemoglobin === 'string' ? num(values, 'hemoglobin') || 0 : 0;
-    const sao2 = typeof values.saturation === 'string' ? num(values, 'saturation') || 0 : 0; // Keep as percentage for interpretation
-    const pao2 = typeof values.pao2 === 'string' ? num(values, 'pao2') || 0 : 0;
+    const hgb = num(values, 'hemoglobin'); // g/dL
+    const sao2 = num(values, 'saturation'); // %
+    const pao2 = num(values, 'pao2'); // mmHg
     
     // Oxygen content equation: (1.34 * Hgb * SaO2) + (0.003 * PaO2)
     const oxygenContent = (1.34 * hgb * (sao2 / 100)) + (0.003 * pao2);
@@ -55,27 +54,21 @@ export const bloodOxygenConfig: CalculatorConfig = {
     
     if (oxygenContent < 16) {
       status = 'danger';
-      interpretation = 'Low oxygen content - Consider oxygen supplementation';
-    } else if (oxygenContent <= 20) {
-      status = 'success';
-      interpretation = 'Normal oxygen content - Adequate oxygenation';
+      interpretation =
+        'Low arterial oxygen content. Look at both haemoglobin and saturation: anaemia lowers the content as much as hypoxaemia does, ' +
+        'and supplemental oxygen does not correct anaemia.';
     } else {
-      status = 'warning';
-      interpretation = 'High oxygen content - Monitor for oxygen toxicity';
+      status = 'success';
+      interpretation = 'Within the usual range (about 20 mL/dL in a healthy adult).';
     }
-    
-    // Add SpO2 interpretation as additional information
-    const spo2Interpretation = sao2 < 90 
-      ? 'Severe hypoxemia - Requires immediate attention' 
-      : sao2 < 92 
-        ? 'Mild to moderate hypoxemia - Consider oxygen' 
-        : sao2 > 98 
-          ? 'High oxygen saturation - Monitor for O₂ toxicity' 
-          : 'Normal oxygen saturation';
-    
+
+    const bound = 1.34 * hgb * (sao2 / 100);
     return {
       result: oxygenContent,
-      interpretation: `${interpretation}\n${spo2Interpretation} (SpO₂: ${sao2}%)`,
+      interpretation:
+        `${interpretation}\n\n` +
+        `Bound to haemoglobin: ${bound.toFixed(1)} mL/dL\n` +
+        `Dissolved in plasma: ${(0.003 * pao2).toFixed(2)} mL/dL`,
       status
     };
   },

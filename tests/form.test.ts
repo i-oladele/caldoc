@@ -1,7 +1,7 @@
-import { checkFields, formatResult, initialValues, parseNumber, runCalculator, unitSetKey } from '@/calculators/form';
+import { checkFields, formatResult, initialValues, parseNumber, runCalculator, unitSetKey, withUnit } from '@/calculators/form';
 import { gestationalAgeConfig } from '@/calculators/obstetrics/gestational-age';
 import type { CalculatorConfig } from '@/calculators/types';
-import { CREATININE } from '@/calculators/units';
+import { BILIRUBIN, CREATININE, URINE_CREATININE } from '@/calculators/units';
 import { formatLongDate, localIsoDate, parseIsoDate } from '@/utils/dates';
 
 const baseConfig: CalculatorConfig = {
@@ -152,6 +152,30 @@ describe('field checks', () => {
 
   it('refuses an option that is not offered', () => {
     expect(runCalculator(baseConfig, { a: '1', unit: 'y' })).toMatchObject({ fieldErrors: { unit: 'Choose an option.' } });
+  });
+});
+
+describe('choosing a unit', () => {
+  const config: CalculatorConfig = {
+    ...baseConfig,
+    fields: [
+      { id: 'bilirubin', label: 'Bilirubin', type: 'number', min: 0.1, max: 50, units: BILIRUBIN },
+      { id: 'creatinine', label: 'Creatinine', type: 'number', min: 0.1, max: 25, units: CREATININE },
+      { id: 'urineCreatinine', label: 'Urine creatinine', type: 'number', min: 1, max: 1000, units: URINE_CREATININE },
+    ],
+  };
+  const start = { bilirubinUnit: 'mg/dL', creatinineUnit: 'mg/dL', urineCreatinineUnit: 'mg/dL' };
+
+  it('also sets empty fields measured in the same units', () => {
+    expect(withUnit(config, start, 'bilirubin', 'umol/L')).toEqual({
+      bilirubinUnit: 'umol/L', creatinineUnit: 'umol/L', urineCreatinineUnit: 'mg/dL',
+    });
+  });
+
+  it('leaves a field that already has a value in its own unit', () => {
+    expect(withUnit(config, { ...start, creatinine: '1.2' }, 'bilirubin', 'umol/L')).toMatchObject({
+      bilirubinUnit: 'umol/L', creatinineUnit: 'mg/dL',
+    });
   });
 });
 

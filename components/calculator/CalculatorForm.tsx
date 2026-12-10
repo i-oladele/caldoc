@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
 
 import { selectedUnit, unitKey } from '@/calculators/form';
 import type { CalculatorValues, InputField, UnitOption } from '@/calculators/types';
@@ -31,6 +31,12 @@ type FieldProps = {
   onUnitChange: (unit: string) => void;
   onSubmit: () => void;
 };
+
+/**
+ * The input row's border already shows focus, so the browser's own outline is removed on the web.
+ * React Native's types don't list outlineStyle 'none', which React Native Web supports.
+ */
+const WEB_NO_OUTLINE = { outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle;
 
 const asText = (value: CalculatorValues[string] | undefined) => (typeof value === 'string' ? value : '');
 
@@ -380,7 +386,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: 'DMSans_400Regular',
     paddingVertical: 0,
-    ...Platform.select({ web: { outlineWidth: 0 } }),
+    ...Platform.select({ web: WEB_NO_OUTLINE }),
   },
   unit: {
     fontSize: 16,

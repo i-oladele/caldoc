@@ -6,10 +6,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { getCalculator } from '@/calculators';
-import { byTestId, enterValues, queryByTestId, waitForCalculator } from './helpers';
+import { byTestId, enterValues, queryByTestId, resetStorage, waitForCalculator } from './helpers';
 
 beforeEach(async () => {
-  await AsyncStorage.clear();
+  await resetStorage();
 });
 
 /** All text on screen, joined into one string. */
@@ -227,4 +227,60 @@ describe('units', () => {
     // Sodium has a single unit and is unaffected.
     expect(queryByTestId('field-sodium-unit-umol/L')).toBeNull();
   });
+});
+
+describe('disclaimer', () => {
+  it('is shown on first launch, before any calculator, and is remembered once accepted', async () => {
+    await resetStorage({ disclaimerAccepted: false });
+    renderRouter('./app', { initialUrl: '/calculator/bmi' });
+    await waitFor(() => expect(byTestId('disclaimer-title')).toBeTruthy());
+    expect(queryByTestId('calculate-button')).toBeNull();
+
+    fireEvent.press(byTestId('disclaimer-accept'));
+    // The link that opened the app still goes to the calculator.
+    await waitForCalculator();
+
+    screen.unmount();
+    renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    expect(queryByTestId('disclaimer-title')).toBeNull();
+  });
+
+  it('can be read again on the About page', async () => {
+    const app = renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    fireEvent.press(byTestId('about-link'));
+    await waitFor(() => expect(visibleText()).toContain('Using CalDoc safely'));
+    expect(app.getPathname()).toBe('/about');
+    expect(visibleText()).toContain('decision aid');
+  });
+});
+
+describe('specialty filter', () => {
+  it('shows only the chosen specialty, and all of them again', async () => {
+    renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+
+    fireEvent.press(byTestId('specialty-hepatology'));
+    expect(queryByTestId('calculator-link-meld')).not.toBeNull();
+    expect(queryByTestId('calculator-link-child-pugh')).not.toBeNull();
+    expect(queryByTestId('calculator-link-bmi')).toBeNull();
+
+    fireEvent.press(byTestId('specialty-all'));
+    expect(queryByTestId('calculator-link-bmi')).not.toBeNull();
+  });
+
+  it('finds calculators by specialty name, including British spellings', async () => {
+    renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    fireEvent.changeText(byTestId('search-input'), 'paediatrics');
+    expect(queryByTestId('calculator-link-apgar')).not.toBeNull();
+    expect(queryByTestId('calculator-link-meld')).toBeNull();
+  });
+});
+
+it('does not show a Donate button in the iOS and Android apps', async () => {
+  renderRouter('./app', { initialUrl: '/' });
+  await waitForHome();
+  expect(queryByTestId('donate-button')).toBeNull();
 });

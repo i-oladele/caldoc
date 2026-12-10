@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
@@ -5,7 +6,15 @@ import { unitKey } from '@/calculators/form';
 import type { CalculatorConfig, CalculatorValues, InputField } from '@/calculators/types';
 import { parseIsoDate } from '@/utils/dates';
 
+import { DISCLAIMER_STORAGE_KEY } from '@/components/Disclaimer';
+
 export const byTestId = (testID: string) => screen.getByTestId(testID);
+
+/** A returning user: nothing saved except that the disclaimer was accepted. */
+export async function resetStorage({ disclaimerAccepted = true } = {}) {
+  await AsyncStorage.clear();
+  if (disclaimerAccepted) await AsyncStorage.setItem(DISCLAIMER_STORAGE_KEY, '1');
+}
 export const queryByTestId = (testID: string) => screen.queryByTestId(testID);
 
 /** A Date at local noon on the given 'YYYY-MM-DD' day, as a native picker would return it. */
