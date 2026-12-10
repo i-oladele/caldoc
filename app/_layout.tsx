@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import Logo from '@/assets/svg/logo.svg';
 import { FavoritesProvider } from '@/context/FavoritesContext';
+import { UnitPreferencesProvider } from '@/context/UnitPreferencesContext';
 
 // Opening a calculator link directly still puts the home tabs underneath, so Back works.
 export const unstable_settings = {
@@ -51,6 +52,7 @@ export default function RootLayout() {
 
   return (
     <FavoritesProvider>
+      <UnitPreferencesProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -72,6 +74,7 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      </UnitPreferencesProvider>
     </FavoritesProvider>
   );
 }

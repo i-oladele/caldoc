@@ -1,4 +1,5 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const cardiacOutputConfig: CalculatorConfig = {
   id: 'cardiac-output',
@@ -9,53 +10,43 @@ export const cardiacOutputConfig: CalculatorConfig = {
   fields: [
     { 
       id: 'vo2',
+      min: 50,
+      max: 5000,
       type: 'number',
       label: 'Oxygen Consumption (VO2)', 
       placeholder: 'Enter oxygen consumption (mL/min)', 
       unit: 'mL/min', 
-      keyboardType: 'numeric' 
+      keyboardType: 'numeric',
     },
     { 
       id: 'cao2',
+      min: 1,
+      max: 30,
       type: 'number',
       label: 'Arterial Oxygen Content (CaO2)', 
       placeholder: 'Enter arterial oxygen content (mL/dL)', 
       unit: 'mL/dL', 
-      keyboardType: 'numeric' 
+      keyboardType: 'numeric',
     },
     { 
       id: 'cvo2',
+      min: 1,
+      max: 30,
       type: 'number',
       label: 'Venous Oxygen Content (CvO2)', 
       placeholder: 'Enter venous oxygen content (mL/dL)', 
       unit: 'mL/dL', 
-      keyboardType: 'numeric' 
+      keyboardType: 'numeric',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    const vo2 = parseFloat(values['vo2']);
-    const caO2 = parseFloat(values['cao2']);
-    const cvO2 = parseFloat(values['cvo2']);
-    
-    if (isNaN(vo2) || vo2 <= 0) {
-      errors.vo2 = 'VO2 must be positive';
-    }
-    if (isNaN(caO2) || caO2 <= 0) {
-      errors.cao2 = 'CaO2 must be positive';
-    }
-    if (isNaN(cvO2) || cvO2 <= 0) {
-      errors.cvo2 = 'CvO2 must be positive';
-    } else if (cvO2 >= caO2) {
-      errors.cvo2 = 'CvO2 must be less than CaO2';
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string }) => {
-    const vo2 = parseFloat(values.vo2);
-    const caO2 = parseFloat(values.cao2);
-    const cvO2 = parseFloat(values.cvo2);
+  validate: (values: CalculatorValues) =>
+    num(values, 'cvo2') >= num(values, 'cao2')
+      ? { cvo2: 'Venous O₂ content must be lower than arterial O₂ content.' }
+      : null,
+  calculate: (values: CalculatorValues) => {
+    const vo2 = num(values, 'vo2');
+    const caO2 = num(values, 'cao2');
+    const cvO2 = num(values, 'cvo2');
     
     // Fick's Principle: CO = VO2 / (CaO2 - CvO2)
     // Convert units: (CaO2 - CvO2) from mL/dL to mL/L by multiplying by 10

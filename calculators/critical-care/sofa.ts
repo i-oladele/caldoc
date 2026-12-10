@@ -1,284 +1,198 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { has, num } from '@/calculators/form';
+import type { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { asEntered, BILIRUBIN, CREATININE, PRESSURE } from '@/calculators/units';
+
+/** Points for a value against ascending cut-offs: below the first scores 0, at or above the last scores 4. */
+const band = (value: number, cutOffs: readonly number[]) => cutOffs.filter(cutOff => value >= cutOff).length;
+
+/** SOFA organ scores (Vincent 1996), each 0–4. */
+export function sofaScores(values: CalculatorValues) {
+  // Respiratory: PaO₂/FiO₂ in mmHg. Scores of 3 and 4 require respiratory support.
+  const pfRatio = num(values, 'pao2') / (num(values, 'fio2') / 100);
+  let respiratory = pfRatio < 100 ? 4 : pfRatio < 200 ? 3 : pfRatio < 300 ? 2 : pfRatio < 400 ? 1 : 0;
+  if (values.respiratorySupport !== true) respiratory = Math.min(respiratory, 2);
+
+  // Coagulation: platelets ×10⁹/L (= ×10³/µL).
+  const platelets = num(values, 'platelets');
+  const coagulation = platelets < 20 ? 4 : platelets < 50 ? 3 : platelets < 100 ? 2 : platelets < 150 ? 1 : 0;
+
+  // Liver: bilirubin, using the published µmol/L bands when entered in µmol/L.
+  const bilirubin = asEntered(values, 'bilirubin', BILIRUBIN);
+  const liver = bilirubin.unit === 'umol/L'
+    ? (bilirubin.value > 204 ? 4 : bilirubin.value >= 102 ? 3 : bilirubin.value >= 33 ? 2 : bilirubin.value >= 20 ? 1 : 0)
+    : band(bilirubin.value, [1.2, 2.0, 6.0, 12.0]);
+
+  // Cardiovascular: vasopressor doses in µg/kg/min for at least 1 hour.
+  const cardiovascular =
+    values.vasopressors === 'high' ? 4 :
+    values.vasopressors === 'moderate' ? 3 :
+    values.vasopressors === 'low' ? 2 :
+    num(values, 'map') < 70 ? 1 : 0;
+
+  // Central nervous system: Glasgow Coma Scale.
+  const gcs = num(values, 'gcs');
+  const cns = gcs < 6 ? 4 : gcs < 10 ? 3 : gcs < 13 ? 2 : gcs < 15 ? 1 : 0;
+
+  // Renal: the worse of the creatinine score and the urine output score.
+  const creatinine = asEntered(values, 'creatinine', CREATININE);
+  const creatinineScore = creatinine.unit === 'umol/L'
+    ? (creatinine.value > 440 ? 4 : creatinine.value >= 300 ? 3 : creatinine.value >= 171 ? 2 : creatinine.value >= 110 ? 1 : 0)
+    : band(creatinine.value, [1.2, 2.0, 3.5, 5.0]);
+  const urineOutput = has(values, 'urineOutput') ? num(values, 'urineOutput') : null;
+  const urineScore = urineOutput === null ? 0 : urineOutput < 200 ? 4 : urineOutput < 500 ? 3 : 0;
+  const renal = Math.max(creatinineScore, urineScore);
+
+  return { respiratory, coagulation, liver, cardiovascular, cns, renal, pfRatio };
+}
+
+const ORGAN_NAMES = {
+  respiratory: 'Respiratory',
+  coagulation: 'Coagulation',
+  liver: 'Liver',
+  cardiovascular: 'Cardiovascular',
+  cns: 'Central nervous system',
+  renal: 'Renal',
+} as const;
 
 export const sofaConfig: CalculatorConfig = {
   id: 'sofa',
   name: 'SOFA Score',
-  description: 'Assesses organ failure in septic patients.',
-  category: 'Critical Care',
+  description:
+    'Sequential Organ Failure Assessment: scores dysfunction of six organ systems. Use the worst value of each in the past 24 hours.',
+  category: 'critical-care',
   fields: [
-    // Respiratory System (PaO2/FiO2)
     {
       id: 'pao2',
       type: 'number',
-      label: 'PaO2',
-      placeholder: 'Enter PaO2 (mmHg)',
-      unit: 'mmHg',
-      keyboardType: 'number-pad',
-      min: 0
+      label: 'PaO₂',
+      min: 20,
+      max: 700,
+      units: PRESSURE,
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'fio2',
       type: 'number',
-      label: 'FiO2 (%)',
-      placeholder: 'Enter FiO2 (21-100)',
-      unit: '%',
-      keyboardType: 'number-pad',
+      label: 'FiO₂',
       min: 21,
-      max: 100
+      max: 100,
+      unit: '%',
+      hint: 'As a percentage: 21 for room air.',
+      keyboardType: 'decimal-pad',
     },
-    // Coagulation (Platelets)
+    {
+      id: 'respiratorySupport',
+      type: 'checkbox',
+      label: 'On mechanical ventilation or other respiratory support',
+      hint: 'Respiratory scores of 3 and 4 apply only with respiratory support.',
+    },
     {
       id: 'platelets',
       type: 'number',
-      label: 'Platelet Count',
-      placeholder: 'Enter platelet count (x10³/µL)',
-      unit: 'x10³/µL',
-      keyboardType: 'number-pad',
-      min: 0
+      label: 'Platelet count',
+      min: 0,
+      max: 2000,
+      unit: '×10⁹/L',
+      hint: 'The same number as ×10³/µL.',
+      keyboardType: 'decimal-pad',
     },
-    // Liver (Bilirubin)
     {
       id: 'bilirubin',
       type: 'number',
       label: 'Bilirubin',
-      placeholder: 'Enter total bilirubin (mg/dL)',
-      unit: 'mg/dL',
+      min: 0.1,
+      max: 80,
+      units: BILIRUBIN,
       keyboardType: 'decimal-pad',
-      min: 0,
-      step: 0.1
     },
-    // Cardiovascular (MAP or vasopressors)
     {
       id: 'map',
       type: 'number',
-      label: 'Mean Arterial Pressure',
-      placeholder: 'Enter MAP (mmHg)',
+      label: 'Mean arterial pressure',
+      min: 10,
+      max: 200,
       unit: 'mmHg',
-      keyboardType: 'number-pad',
-      min: 0
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'vasopressors',
       type: 'select',
-      label: 'Vasopressors',
-      placeholder: 'Select if applicable',
+      label: 'Vasopressors (µg/kg/min, for at least 1 hour)',
+      defaultValue: 'none',
       options: [
         { label: 'None', value: 'none' },
-        { label: 'Dopamine ≤5 or dobutamine (any dose)', value: 'dopamine' },
-        { label: 'Dopamine >5, epinephrine ≤0.1, or norepinephrine ≤0.1', value: 'moderate' },
-        { label: 'Dopamine >15, epinephrine >0.1, or norepinephrine >0.1', value: 'high' }
-      ]
+        { label: 'Dopamine ≤5 or dobutamine (any dose)', value: 'low' },
+        { label: 'Dopamine >5, adrenaline ≤0.1 or noradrenaline ≤0.1', value: 'moderate' },
+        { label: 'Dopamine >15, adrenaline >0.1 or noradrenaline >0.1', value: 'high' },
+      ],
     },
-    // Central Nervous System (GCS)
     {
       id: 'gcs',
       type: 'number',
       label: 'Glasgow Coma Scale',
-      placeholder: 'Enter GCS (3-15)',
-      unit: '',
-      keyboardType: 'number-pad',
       min: 3,
-      max: 15
+      max: 15,
+      keyboardType: 'number-pad',
     },
-    // Renal (Creatinine or Urine Output)
     {
       id: 'creatinine',
       type: 'number',
       label: 'Creatinine',
-      placeholder: 'Enter creatinine (mg/dL)',
-      unit: 'mg/dL',
+      min: 0.1,
+      max: 25,
+      units: CREATININE,
       keyboardType: 'decimal-pad',
-      min: 0,
-      step: 0.1
     },
     {
       id: 'urineOutput',
       type: 'number',
-      label: 'Urine Output (last 24h)',
-      placeholder: 'Enter urine output (mL)',
-      unit: 'mL',
-      keyboardType: 'number-pad',
+      label: 'Urine output over 24 hours (optional)',
       min: 0,
-      required: false
-    }
+      max: 15000,
+      unit: 'mL/day',
+      required: false,
+      keyboardType: 'number-pad',
+    },
   ],
-  validate: (values: { [key: string]: string | boolean }) => {
-    const requiredFields = ['pao2', 'fio2', 'platelets', 'bilirubin', 'map', 'gcs', 'creatinine'];
-    
-    for (const field of requiredFields) {
-      if (values[field] === '') {
-        return `Please fill in the ${field} field`;
-      }
-    }
-    
-    const numericChecks = [
-      { field: 'pao2', min: 0 },
-      { field: 'fio2', min: 21, max: 100 },
-      { field: 'platelets', min: 0 },
-      { field: 'bilirubin', min: 0 },
-      { field: 'map', min: 0 },
-      { field: 'gcs', min: 3, max: 15 },
-      { field: 'creatinine', min: 0 }
-    ];
-    
-    for (const check of numericChecks) {
-      const value = parseFloat(values[check.field] as string);
-      if (isNaN(value) || value < check.min || (check.max !== undefined && value > check.max)) {
-        return `${check.field} must be between ${check.min}${check.max ? ` and ${check.max}` : '+'}`;
-      }
-    }
-    
-    return null;
-  },
-  calculate: (values: { [key: string]: string | boolean }) => {
-    // Parse input values
-    const pao2 = parseFloat(values.pao2 as string);
-    const fio2 = parseFloat(values.fio2 as string) / 100; // Convert to fraction
-    const platelets = parseFloat(values.platelets as string);
-    const bilirubin = parseFloat(values.bilirubin as string);
-    const map = parseFloat(values.map as string);
-    const gcs = parseFloat(values.gcs as string);
-    const creatinine = parseFloat(values.creatinine as string);
-    const urineOutput = values.urineOutput ? parseFloat(values.urineOutput as string) : null;
-    const vasopressors = values.vasopressors as string;
-    
-    // Calculate individual component scores
-    const scores = {
-      respiratory: 0,
-      coagulation: 0,
-      liver: 0,
-      cardiovascular: 0,
-      cns: 0,
-      renal: 0
-    };
-    
-    // 1. Respiratory (PaO2/FiO2 in mmHg)
-    const pao2FiO2 = pao2 / fio2;
-    if (pao2FiO2 < 100) scores.respiratory = 4;
-    else if (pao2FiO2 < 200) scores.respiratory = 3;
-    else if (pao2FiO2 < 300) scores.respiratory = 2;
-    else if (pao2FiO2 < 400) scores.respiratory = 1;
-    
-    // 2. Coagulation (Platelets x10³/µL)
-    if (platelets < 20) scores.coagulation = 4;
-    else if (platelets < 50) scores.coagulation = 3;
-    else if (platelets < 100) scores.coagulation = 2;
-    else if (platelets < 150) scores.coagulation = 1;
-    
-    // 3. Liver (Bilirubin mg/dL)
-    if (bilirubin >= 12) scores.liver = 4;
-    else if (bilirubin >= 6) scores.liver = 3;
-    else if (bilirubin >= 2) scores.liver = 2;
-    else if (bilirubin >= 1.2) scores.liver = 1;
-    
-    // 4. Cardiovascular (MAP or vasopressors)
-    if (vasopressors === 'high') scores.cardiovascular = 4;
-    else if (vasopressors === 'moderate') scores.cardiovascular = 3;
-    else if (vasopressors === 'dopamine') scores.cardiovascular = 2;
-    else if (map < 70) scores.cardiovascular = 1;
-    
-    // 5. CNS (Glasgow Coma Scale)
-    if (gcs < 6) scores.cns = 4;
-    else if (gcs < 10) scores.cns = 3;
-    else if (gcs < 13) scores.cns = 2;
-    else if (gcs < 15) scores.cns = 1;
-    
-    // 6. Renal (Creatinine or urine output)
-    if (urineOutput !== null && urineOutput < 200) {
-      // Use urine output if available and <500ml/24h
-      if (urineOutput < 200) scores.renal = 4;
-      else if (urineOutput < 500) scores.renal = 3;
-    } else {
-      // Otherwise use creatinine
-      if (creatinine >= 5) scores.renal = 4;
-      else if (creatinine >= 3.5) scores.renal = 3;
-      else if (creatinine >= 2) scores.renal = 2;
-      else if (creatinine >= 1.2) scores.renal = 1;
-    }
-    
-    // Calculate total SOFA score
-    const totalScore = Object.values(scores).reduce((sum, score) => sum + score, 0);
-    
-    // Interpret the score and set status for color coding
-    let interpretation = '';
-    let status: 'success' | 'warning' | 'danger' = 'success';
-    
-    if (totalScore === 0) {
-      interpretation = 'No organ failure';
-      status = 'success';  // Green for no organ failure
-    } else if (totalScore <= 6) {
-      interpretation = 'Mild organ failure';
-      status = 'success';  // Still green for mild cases
-    } else if (totalScore <= 11) {
-      interpretation = 'Moderate organ failure';
-      status = 'warning';  // Yellow for moderate cases
-    } else {
-      interpretation = 'Severe organ failure';
-      status = 'danger';   // Red for severe cases
-    }
-    
-    // Check for sepsis-3 criteria (SOFA ≥ 2 points from baseline)
-    // Note: Baseline SOFA is typically 0 unless the patient has chronic organ dysfunction
-    const sepsisRisk = totalScore >= 2 ? 'High risk of sepsis-related mortality' : 'Low risk of sepsis-related mortality';
-    
+  calculate: (values: CalculatorValues) => {
+    const { pfRatio, ...scores } = sofaScores(values);
+    const organs = Object.keys(scores) as (keyof typeof scores)[];
+    const total = organs.reduce((sum, organ) => sum + scores[organ], 0);
+    const failing = organs.filter(organ => scores[organ] >= 3);
+
+    const status: CalculationStatus = failing.length > 0 ? 'danger' : total >= 2 ? 'warning' : 'success';
+    const pfInKpa = values.pao2Unit === 'kPa';
+
     return {
-      result: totalScore,
-      interpretation: `SOFA Score: ${totalScore}\n` +
-                     `Interpretation: ${interpretation}\n` +
-                     `Sepsis Risk: ${sepsisRisk}\n\n` +
-                     `Component Scores:\n` +
-                     `• Respiratory: ${scores.respiratory}\n` +
-                     `• Coagulation: ${scores.coagulation}\n` +
-                     `• Liver: ${scores.liver}\n` +
-                     `• Cardiovascular: ${scores.cardiovascular}\n` +
-                     `• CNS: ${scores.cns}\n` +
-                     `• Renal: ${scores.renal}`,
-      status: status
+      result: total,
+      status,
+      interpretation:
+        organs.map(organ => `• ${ORGAN_NAMES[organ]}: ${scores[organ]}`).join('\n') +
+        `\n\nPaO₂/FiO₂: ${pfInKpa ? `${(pfRatio / 7.50062).toFixed(1)} kPa` : `${Math.round(pfRatio)} mmHg`}\n` +
+        (failing.length > 0
+          ? `Organ failure (3 or 4 points): ${failing.map(organ => ORGAN_NAMES[organ].toLowerCase()).join(', ')}.\n`
+          : 'No organ scores 3 or more.\n') +
+        '\nIn suspected infection, a rise of 2 or more points from the patient\'s baseline indicates sepsis (Sepsis-3). ' +
+        'Assume a baseline of 0 unless the patient has known pre-existing organ dysfunction. ' +
+        'Repeat the score over time: the trend matters more than a single value.',
     };
   },
-  formula: 'SOFA Score Components (0-4 points each):\n\n' +
-           '1. Respiratory (PaO2/FiO2 in mmHg):\n' +
-           '   • <100 (4)\n' +
-           '   • <200 (3)\n' +
-           '   • <300 (2)\n' +
-           '   • <400 (1)\n' +
-           '   • ≥400 (0)\n\n' +
-           '2. Coagulation (Platelets x10³/µL):\n' +
-           '   • <20 (4)\n' +
-           '   • <50 (3)\n' +
-           '   • <100 (2)\n' +
-           '   • <150 (1)\n' +
-           '   • ≥150 (0)\n\n' +
-           '3. Liver (Bilirubin mg/dL):\n' +
-           '   • ≥12 (4)\n' +
-           '   • 6-11.9 (3)\n' +
-           '   • 2-5.9 (2)\n' +
-           '   • 1.2-1.9 (1)\n' +
-           '   • <1.2 (0)\n\n' +
-           '4. Cardiovascular (MAP or vasopressors):\n' +
-           '   • Dopamine >15, epinephrine >0.1, or norepinephrine >0.1 (4)\n' +
-           '   • Dopamine >5, epinephrine ≤0.1, or norepinephrine ≤0.1 (3)\n' +
-           '   • Dopamine ≤5 or dobutamine any dose (2)\n' +
-           '   • MAP <70 (1)\n' +
-           '   • None (0)\n\n' +
-           '5. CNS (Glasgow Coma Scale):\n' +
-           '   • <6 (4)\n' +
-           '   • 6-9 (3)\n' +
-           '   • 10-12 (2)\n' +
-           '   • 13-14 (1)\n' +
-           '   • 15 (0)\n\n' +
-           '6. Renal (Creatinine mg/dL or Urine Output):\n' +
-           '   • Creatinine ≥5 or Urine Output <200mL/24h (4)\n' +
-           '   • Creatinine 3.5-4.9 or Urine Output <500mL/24h (3)\n' +
-           '   • Creatinine 2-3.4 (2)\n' +
-           '   • Creatinine 1.2-1.9 (1)\n' +
-           '   • None (0)',
+  formula:
+    'Each organ scores 0–4; the SOFA score is the sum (0–24).\n\n' +
+    'Respiratory, PaO₂/FiO₂ (mmHg): ≥400 = 0; <400 = 1; <300 = 2; <200 with respiratory support = 3; <100 with respiratory support = 4\n\n' +
+    'Coagulation, platelets ×10⁹/L: ≥150 = 0; <150 = 1; <100 = 2; <50 = 3; <20 = 4\n\n' +
+    'Liver, bilirubin: <1.2 mg/dL (<20 µmol/L) = 0; 1.2–1.9 (20–32) = 1; 2.0–5.9 (33–101) = 2; 6.0–11.9 (102–204) = 3; ≥12 (>204) = 4\n\n' +
+    'Cardiovascular (µg/kg/min for at least 1 hour): MAP ≥70 mmHg = 0; MAP <70 = 1; dopamine ≤5 or dobutamine (any dose) = 2; ' +
+    'dopamine >5, adrenaline ≤0.1 or noradrenaline ≤0.1 = 3; dopamine >15, adrenaline >0.1 or noradrenaline >0.1 = 4\n\n' +
+    'Central nervous system, GCS: 15 = 0; 13–14 = 1; 10–12 = 2; 6–9 = 3; <6 = 4\n\n' +
+    'Renal, the worse of: creatinine <1.2 mg/dL (<110 µmol/L) = 0; 1.2–1.9 (110–170) = 1; 2.0–3.4 (171–299) = 2; ' +
+    '3.5–4.9 (300–440) or urine output <500 mL/day = 3; ≥5.0 (>440) or urine output <200 mL/day = 4',
   references: [
-    'Vincent JL, et al. The SOFA (Sepsis-related Organ Failure Assessment) score to describe organ dysfunction/failure. Intensive Care Med. 1996;22(7):707-710.',
-    'Singer M, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). JAMA. 2016;315(8):801-810.',
-    'Raith EP, et al. Prognostic Accuracy of the SOFA Score, SIRS Criteria, and qSOFA Score for In-Hospital Mortality Among Adults With Suspected Infection Admitted to the Intensive Care Unit. JAMA. 2017;317(3):290-300.'
+    'Vincent JL, Moreno R, Takala J, et al. The SOFA (Sepsis-related Organ Failure Assessment) score to describe organ dysfunction/failure. Intensive Care Med. 1996;22(7):707-710.',
+    'Vincent JL, de Mendonça A, Cantraine F, et al. Use of the SOFA score to assess the incidence of organ dysfunction/failure in intensive care units: results of a multicenter, prospective study. Crit Care Med. 1998;26(11):1793-1800.',
+    'Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). JAMA. 2016;315(8):801-810.',
   ],
-  resultUnit: 'points (0-24)'
+  resultUnit: 'points (0–24)',
 };
 
 export default sofaConfig;

@@ -1,91 +1,79 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { ALBUMIN, BILIRUBIN, asEntered } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const childPughConfig: CalculatorConfig = {
   id: 'child-pugh',
   name: 'Liver Function Score (Child-Pugh)',
   description: 'Predicts prognosis in liver cirrhosis patients.',
-  category: 'Hepatology',
+  category: 'hepatology',
   resultUnit: 'Class (A/B/C)',
   fields: [
     {
       id: 'bilirubin',
+      label: 'Bilirubin',
+      min: 0.1,
+      max: 50,
+      units: BILIRUBIN,
       type: 'number',
-      label: 'Bilirubin (mg/dL)',
       placeholder: 'Enter bilirubin level',
-      required: true,
-      min: 0,
-      step: 0.1,
-      unit: 'mg/dL'
     },
     {
       id: 'albumin',
+      label: 'Albumin',
+      min: 0.5,
+      max: 7,
+      units: ALBUMIN,
       type: 'number',
-      label: 'Albumin (g/dL)',
       placeholder: 'Enter albumin level',
-      required: true,
-      min: 0,
-      step: 0.1,
-      unit: 'g/dL'
     },
     {
       id: 'inr',
+      min: 0.5,
+      max: 15,
       type: 'number',
       label: 'INR',
       placeholder: 'Enter INR',
-      required: true,
-      min: 0.1,
-      step: 0.01,
-      unit: ''
     },
     {
       id: 'ascites',
       type: 'select',
       label: 'Ascites',
-      required: true,
       options: [
         { value: 'none', label: 'None' },
         { value: 'mild', label: 'Mild' },
-        { value: 'moderate', label: 'Moderate to Severe' }
-      ]
+        { value: 'moderate', label: 'Moderate to Severe' },
+      ],
     },
     {
       id: 'encephalopathy',
       type: 'select',
       label: 'Hepatic Encephalopathy',
-      required: true,
       options: [
         { value: 'none', label: 'None' },
         { value: 'grade1-2', label: 'Grade 1-2' },
-        { value: 'grade3-4', label: 'Grade 3-4' }
-      ]
+        { value: 'grade3-4', label: 'Grade 3-4' },
+      ],
     }
   ],
-  validate: (values) => {
-    const errors: Record<string, string> = {};
-    if (!values.bilirubin) errors.bilirubin = 'Bilirubin is required';
-    if (!values.albumin) errors.albumin = 'Albumin is required';
-    if (!values.inr) errors.inr = 'INR is required';
-    if (!values.ascites) errors.ascites = 'Ascites status is required';
-    if (!values.encephalopathy) errors.encephalopathy = 'Encephalopathy status is required';
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values) => {
+  calculate: (values: CalculatorValues) => {
     let score = 0;
     
-    // Bilirubin scoring
-    const bilirubin = parseFloat(values.bilirubin);
-    if (bilirubin < 2) score += 1;
-    else if (bilirubin >= 2 && bilirubin <= 3) score += 2;
+    // Bilirubin: <2, 2–3, >3 mg/dL, or the published SI bands <34, 34–50, >50 µmol/L
+    const bilirubin = asEntered(values, 'bilirubin', BILIRUBIN);
+    const [low, high] = bilirubin.unit === 'umol/L' ? [34, 50] : [2, 3];
+    if (bilirubin.value < low) score += 1;
+    else if (bilirubin.value <= high) score += 2;
     else score += 3;
     
     // Albumin scoring
-    const albumin = parseFloat(values.albumin);
+    const albumin = num(values, 'albumin');
     if (albumin > 3.5) score += 1;
     else if (albumin >= 2.8 && albumin <= 3.5) score += 2;
     else score += 3;
     
     // INR scoring
-    const inr = parseFloat(values.inr);
+    const inr = num(values, 'inr');
     if (inr < 1.7) score += 1;
     else if (inr >= 1.7 && inr <= 2.3) score += 2;
     else score += 3;
@@ -113,8 +101,8 @@ export const childPughConfig: CalculatorConfig = {
   },
   formula: 'Child-Pugh Score = Sum of points from 5 parameters\n\n' +
            'Parameters:\n' +
-           '• Bilirubin (mg/dL): <2=1, 2-3=2, >3=3\n' +
-           '• Albumin (g/dL): >3.5=1, 2.8-3.5=2, <2.8=3\n' +
+           '• Bilirubin: <2 mg/dL (<34 µmol/L)=1, 2-3 mg/dL (34-50 µmol/L)=2, >3 mg/dL (>50 µmol/L)=3\n' +
+           '• Albumin: >3.5 g/dL (>35 g/L)=1, 2.8-3.5 g/dL (28-35 g/L)=2, <2.8 g/dL (<28 g/L)=3\n' +
            '• INR: <1.7=1, 1.7-2.3=2, >2.3=3\n' +
            '• Ascites: None=1, Mild=2, Moderate-Severe=3\n' +
            '• Encephalopathy: None=1, Grade 1-2=2, Grade 3-4=3\n\n' +

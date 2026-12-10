@@ -1,46 +1,38 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const mapConfig: CalculatorConfig = {
   id: 'map',
   name: 'Mean Arterial Pressure (MAP)',
   description: 'Calculates the average arterial pressure throughout one cardiac cycle, used to assess blood flow and organ perfusion.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     {
       id: 'systolic',
+      min: 40,
+      max: 300,
       label: 'Systolic Blood Pressure',
       placeholder: 'Enter systolic BP (mmHg)',
       unit: 'mmHg',
       type: 'number',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'diastolic',
+      min: 20,
+      max: 200,
       label: 'Diastolic Blood Pressure',
       placeholder: 'Enter diastolic BP (mmHg)',
       unit: 'mmHg',
       type: 'number',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const systolic = parseFloat(values.systolic as string);
-    const diastolic = parseFloat(values.diastolic as string);
-    
-    if (isNaN(systolic) || systolic <= 0) {
-      return 'Systolic BP must be positive';
-    }
-    if (isNaN(diastolic) || diastolic <= 0) {
-      return 'Diastolic BP must be positive';
-    }
-    if (diastolic >= systolic) {
-      return 'Diastolic BP must be less than systolic BP';
-    }
-    return null;
-  },
+  validate: (values: CalculatorValues) =>
+    num(values, 'diastolic') >= num(values, 'systolic') ? { diastolic: 'Diastolic BP must be lower than systolic BP.' } : null,
   calculate: (values: CalculatorValues): { result: number; interpretation: string; status: CalculationStatus } => {
-    const systolic = parseFloat(values.systolic as string);
-    const diastolic = parseFloat(values.diastolic as string);
+    const systolic = num(values, 'systolic');
+    const diastolic = num(values, 'diastolic');
     const map = (systolic + (2 * diastolic)) / 3;
     
     let interpretation = '';

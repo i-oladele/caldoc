@@ -1,403 +1,144 @@
-import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
+import type { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CHOLESTEROL } from '@/calculators/units';
 
-const parseNumber = (value: string | boolean): number => {
-  if (typeof value === 'boolean') return 0;
-  const num = parseFloat(value);
-  return isNaN(num) ? 0 : num;
-};
+export interface FraminghamInputs {
+  sex: 'male' | 'female';
+  age: number;
+  totalCholesterol: number; // mg/dL
+  hdlCholesterol: number; // mg/dL
+  systolicBP: number; // mmHg
+  treatedBP: boolean;
+  smoker: boolean;
+  diabetes: boolean;
+}
 
-const parseBoolean = (value: string | boolean): boolean => {
-  if (typeof value === 'boolean') return value;
-  return value === 'true';
-};
+/**
+ * Regression coefficients, 10-year baseline survival and mean linear predictor of the
+ * general cardiovascular disease model using lipids (D'Agostino et al., Circulation 2008).
+ */
+const MODEL = {
+  male: {
+    lnAge: 3.06117, lnTotalCholesterol: 1.1237, lnHdl: -0.93263,
+    lnSbpUntreated: 1.93303, lnSbpTreated: 1.99881, smoker: 0.65451, diabetes: 0.57367,
+    baselineSurvival: 0.88936, mean: 23.9802,
+  },
+  female: {
+    lnAge: 2.32888, lnTotalCholesterol: 1.20904, lnHdl: -0.70833,
+    lnSbpUntreated: 2.76157, lnSbpTreated: 2.82263, smoker: 0.52873, diabetes: 0.69154,
+    baselineSurvival: 0.95012, mean: 26.1931,
+  },
+} as const;
+
+/** 10-year risk (%) of cardiovascular disease: risk = 1 − S₀^exp(ΣβX − mean). */
+export function framinghamRisk(i: FraminghamInputs): number {
+  const m = MODEL[i.sex];
+  const sum =
+    m.lnAge * Math.log(i.age) +
+    m.lnTotalCholesterol * Math.log(i.totalCholesterol) +
+    m.lnHdl * Math.log(i.hdlCholesterol) +
+    (i.treatedBP ? m.lnSbpTreated : m.lnSbpUntreated) * Math.log(i.systolicBP) +
+    (i.smoker ? m.smoker : 0) +
+    (i.diabetes ? m.diabetes : 0);
+  return (1 - Math.pow(m.baselineSurvival, Math.exp(sum - m.mean))) * 100;
+}
 
 export const framinghamConfig: CalculatorConfig = {
   id: 'framingham',
   name: 'Cardiovascular Risk (Framingham Score)',
-  description: 'Estimates 10-year cardiovascular risk based on various factors.',
-  category: 'Cardiology',
+  description:
+    "10-year risk of cardiovascular disease (Framingham general CVD model, D'Agostino 2008) for adults aged 30 to 74 without cardiovascular disease.",
+  category: 'cardiology',
   fields: [
     {
-      id: 'age',
-      label: 'Age',
-      type: 'number',
-      min: 30,
-      max: 79,
-      step: 1,
-      required: true,
-      placeholder: 'Enter age (30-79 years)',
-      unit: 'years'
-    },
-    {
-      id: 'gender',
-      label: 'Gender',
-      type: 'select',
-      required: true,
+      id: 'sex',
+      type: 'radio',
+      label: 'Sex',
       options: [
         { label: 'Male', value: 'male' },
-        { label: 'Female', value: 'female' }
-      ]
+        { label: 'Female', value: 'female' },
+      ],
+    },
+    {
+      id: 'age',
+      type: 'number',
+      label: 'Age',
+      min: 30,
+      max: 74,
+      unit: 'years',
+      hint: 'The model was derived in people aged 30 to 74.',
+      keyboardType: 'number-pad',
     },
     {
       id: 'totalCholesterol',
-      label: 'Total Cholesterol',
       type: 'number',
-      min: 0,
-      step: 1,
-      required: true,
-      placeholder: 'Enter total cholesterol',
-      unit: 'mg/dL'
+      label: 'Total cholesterol',
+      min: 70,
+      max: 500,
+      units: CHOLESTEROL,
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'hdlCholesterol',
-      label: 'HDL Cholesterol',
       type: 'number',
-      min: 0,
-      step: 1,
-      required: true,
-      placeholder: 'Enter HDL cholesterol',
-      unit: 'mg/dL'
+      label: 'HDL cholesterol',
+      min: 10,
+      max: 200,
+      units: CHOLESTEROL,
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'systolicBP',
-      label: 'Systolic BP',
       type: 'number',
-      min: 90,
-      max: 200,
-      step: 1,
-      required: true,
-      placeholder: 'Enter systolic blood pressure',
-      unit: 'mmHg'
+      label: 'Systolic blood pressure',
+      min: 70,
+      max: 260,
+      unit: 'mmHg',
+      keyboardType: 'number-pad',
     },
-    {
-      id: 'treatedBP',
-      label: 'On BP Treatment',
-      type: 'checkbox',
-      required: true,
-      placeholder: 'Patient is on blood pressure medication'
-    },
-    {
-      id: 'smoker',
-      label: 'Current Smoker',
-      type: 'checkbox',
-      required: true,
-      placeholder: 'Patient currently smokes'
-    },
-    {
-      id: 'diabetes',
-      label: 'Diabetes',
-      type: 'checkbox',
-      required: true,
-      placeholder: 'Patient has diabetes'
-    }
+    { id: 'treatedBP', type: 'checkbox', label: 'On treatment for high blood pressure' },
+    { id: 'smoker', type: 'checkbox', label: 'Current smoker' },
+    { id: 'diabetes', type: 'checkbox', label: 'Diabetes' },
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    
-    // Age validation
-    if (values.age === undefined || values.age === '' || values.age === false) {
-      errors.age = 'Age is required';
-    } else if (isNaN(Number(values.age))) {
-      errors.age = 'Age must be a valid number';
-    } else {
-      const age = parseNumber(values.age);
-      if (age < 30 || age > 79) {
-        errors.age = 'Age must be between 30 and 79 years';
-      } else if (age < 0) {
-        errors.age = 'Age cannot be negative';
-      }
-    }
-    
-    // Gender validation
-    if (values.gender === undefined || values.gender === '' || values.gender === false) {
-      errors.gender = 'Gender is required';
-    }
-    
-    // Total Cholesterol validation
-    if (values.totalCholesterol === undefined || values.totalCholesterol === '' || values.totalCholesterol === false) {
-    } else if (isNaN(Number(values.totalCholesterol))) {
-      errors.totalCholesterol = 'Must be a valid number';
-    } else if (Number(values.totalCholesterol) < 0) {
-      errors.totalCholesterol = 'Cannot be negative';
-    } else if (Number(values.totalCholesterol) > 1000) {
-      errors.totalCholesterol = 'Value seems too high';
-    }
-    
-    // HDL Cholesterol validation
-    const hdlCholesterol = parseNumber(values.hdlCholesterol);
-    if (values.hdlCholesterol === undefined || values.hdlCholesterol === '' || values.hdlCholesterol === false) {
-      errors.hdlCholesterol = 'HDL cholesterol is required';
-    } else if (isNaN(Number(values.hdlCholesterol))) {
-      errors.hdlCholesterol = 'Must be a valid number';
-    } else if (Number(values.hdlCholesterol) < 0) {
-      errors.hdlCholesterol = 'Cannot be negative';
-    } else if (Number(values.hdlCholesterol) > 200) {
-      errors.hdlCholesterol = 'Value seems too high';
-    }
-    
-    // Systolic BP validation
-    if (values.systolicBP === undefined || values.systolicBP === '' || values.systolicBP === false) {
-      errors.systolicBP = 'Systolic BP is required';
-    } else if (isNaN(Number(values.systolicBP))) {
-      errors.systolicBP = 'Must be a valid number';
-    } else {
-      const systolicBP = parseNumber(values.systolicBP);
-      if (systolicBP < 70) {
-        errors.systolicBP = 'Value seems too low';
-      } else if (systolicBP > 250) {
-        errors.systolicBP = 'Value seems too high';
-      }
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
+  validate: (values: CalculatorValues) =>
+    num(values, 'hdlCholesterol') >= num(values, 'totalCholesterol')
+      ? { hdlCholesterol: 'HDL cholesterol must be lower than total cholesterol.' }
+      : null,
   calculate: (values: CalculatorValues) => {
-    // Parse input values
-    const age = Math.floor(parseNumber(values.age));
-    const totalCholesterol = parseNumber(values.totalCholesterol);
-    const hdlCholesterol = parseNumber(values.hdlCholesterol);
-    const systolicBP = parseNumber(values.systolicBP);
-    const isMale = values.gender === 'male';
-    const isSmoker = parseBoolean(values.smoker);
-    const hasDiabetes = parseBoolean(values.diabetes);
-    const onBPTreatment = parseBoolean(values.treatedBP);
+    const risk = framinghamRisk({
+      sex: values.sex === 'female' ? 'female' : 'male',
+      age: num(values, 'age'),
+      totalCholesterol: num(values, 'totalCholesterol'),
+      hdlCholesterol: num(values, 'hdlCholesterol'),
+      systolicBP: num(values, 'systolicBP'),
+      treatedBP: values.treatedBP === true,
+      smoker: values.smoker === true,
+      diabetes: values.diabetes === true,
+    });
 
-    // Calculate points for each risk factor
-    const points = {
-      age: 0,
-      totalCholesterol: 0,
-      hdlCholesterol: 0,
-      systolicBP: 0,
-      smoker: 0,
-      diabetes: 0
-    };
-
-    // Age points (different for men and women)
-    if (isMale) {
-      if (age >= 70) points.age = 14;
-      else if (age >= 65) points.age = 12;
-      else if (age >= 60) points.age = 10;
-      else if (age >= 55) points.age = 8;
-      else if (age >= 50) points.age = 6;
-      else if (age >= 45) points.age = 4;
-      else if (age >= 40) points.age = 2;
-    } else {
-      if (age >= 70) points.age = 16;
-      else if (age >= 65) points.age = 12;
-      else if (age >= 60) points.age = 8;
-      else if (age >= 55) points.age = 5;
-      else if (age >= 50) points.age = 3;
-      else if (age >= 45) points.age = 2;
-      else if (age >= 40) points.age = 1;
-    }
-
-    // Total cholesterol points (different by gender and age group)
-    const getCholesterolPoints = (tc: number, age: number, isMale: boolean) => {
-      if (isMale) {
-        if (age < 40) {
-          if (tc < 160) return -3;
-          if (tc < 200) return 0;
-          if (tc < 240) return 1;
-          if (tc < 280) return 2;
-          return 3;
-        } else if (age < 50) {
-          if (tc < 160) return -2;
-          if (tc < 200) return 0;
-          if (tc < 240) return 1;
-          if (tc < 280) return 2;
-          return 3;
-        } else {
-          if (tc < 160) return -1;
-          if (tc < 200) return 0;
-          if (tc < 240) return 1;
-          if (tc < 280) return 2;
-          return 3;
-        }
-      } else {
-        if (age < 50) {
-          if (tc < 160) return -2;
-          if (tc < 200) return 0;
-          if (tc < 240) return 1;
-          if (tc < 280) return 2;
-          return 3;
-        } else {
-          if (tc < 160) return -1;
-          if (tc < 200) return 0;
-          if (tc < 240) return 1;
-          if (tc < 280) return 2;
-          return 3;
-        }
-      }
-    };
-
-    points.totalCholesterol = getCholesterolPoints(totalCholesterol, age, isMale);
-
-    // HDL cholesterol points
-    if (hdlCholesterol >= 60) points.hdlCholesterol = -1;
-    else if (hdlCholesterol >= 50) points.hdlCholesterol = 0;
-    else if (hdlCholesterol >= 40) points.hdlCholesterol = 1;
-    else points.hdlCholesterol = 2;
-
-    // Blood pressure points (different for treated/untreated)
-    const getBPPoints = (sbp: number, isMale: boolean, treated: boolean) => {
-      if (isMale) {
-        if (treated) {
-          if (sbp < 120) return 0;
-          if (sbp < 130) return 1;
-          if (sbp < 140) return 2;
-          if (sbp < 160) return 3;
-          return 4;
-        } else {
-          if (sbp < 120) return 0;
-          if (sbp < 130) return 0;
-          if (sbp < 140) return 1;
-          if (sbp < 160) return 2;
-          return 3;
-        }
-      } else {
-        if (treated) {
-          if (sbp < 120) return -1;
-          if (sbp < 130) return 1;
-          if (sbp < 140) return 2;
-          if (sbp < 150) return 3;
-          if (sbp < 160) return 4;
-          return 5;
-        } else {
-          if (sbp < 120) return -3;
-          if (sbp < 130) return 0;
-          if (sbp < 140) return 1;
-          if (sbp < 150) return 2;
-          if (sbp < 160) return 3;
-          return 4;
-        }
-      }
-    };
-
-    points.systolicBP = getBPPoints(systolicBP, isMale, onBPTreatment);
-
-    // Smoking points
-    points.smoker = isSmoker ? 4 : 0;
-
-    // Diabetes points
-    points.diabetes = hasDiabetes ? (isMale ? 3 : 4) : 0;
-
-    // Calculate total points
-    const totalPoints = Object.values(points).reduce((sum, p) => sum + p, 0);
-
-    // Convert points to 10-year risk percentage (using lookup tables)
-    const riskPercentage = (() => {
-      if (isMale) {
-        if (totalPoints < -3) return 1;
-        if (totalPoints < 0) return 2;
-        if (totalPoints < 2) return 3;
-        if (totalPoints < 4) return 4;
-        if (totalPoints < 6) return 5;
-        if (totalPoints < 7) return 6;
-        if (totalPoints < 8) return 7;
-        if (totalPoints < 9) return 9;
-        if (totalPoints < 10) return 11;
-        if (totalPoints < 11) return 13;
-        if (totalPoints < 12) return 15;
-        if (totalPoints < 13) return 18;
-        if (totalPoints < 14) return 22;
-        if (totalPoints < 15) return 26;
-        if (totalPoints < 16) return 30;
-        if (totalPoints < 17) return 35;
-        if (totalPoints < 18) return 40;
-        return 45;
-      } else {
-        if (totalPoints < 1) return 1;
-        if (totalPoints < 2) return 1;
-        if (totalPoints < 3) return 1;
-        if (totalPoints < 4) return 1;
-        if (totalPoints < 5) return 2;
-        if (totalPoints < 6) return 2;
-        if (totalPoints < 7) return 3;
-        if (totalPoints < 8) return 4;
-        if (totalPoints < 9) return 5;
-        if (totalPoints < 10) return 6;
-        if (totalPoints < 11) return 8;
-        if (totalPoints < 12) return 10;
-        if (totalPoints < 13) return 12;
-        if (totalPoints < 14) return 15;
-        if (totalPoints < 15) return 19;
-        if (totalPoints < 16) return 23;
-        if (totalPoints < 17) return 27;
-        if (totalPoints < 18) return 32;
-        if (totalPoints < 19) return 37;
-        return 43;
-      }
-    })();
-
-    // Determine risk category
-    let riskCategory: 'Low' | 'Borderline' | 'Intermediate' | 'High';
-    if (riskPercentage < 6) riskCategory = 'Low';
-    else if (riskPercentage < 10) riskCategory = 'Borderline';
-    else if (riskPercentage < 20) riskCategory = 'Intermediate';
-    else riskCategory = 'High';
-
-    // Generate detailed interpretation
-    const interpretation = `10-year CVD risk: ${riskPercentage}% (${riskCategory} Risk)\n\n` +
-      `Risk Factors:\n` +
-      `• Age: ${age} years\n` +
-      `• Gender: ${isMale ? 'Male' : 'Female'}\n` +
-      `• Total Cholesterol: ${totalCholesterol} mg/dL\n` +
-      `• HDL Cholesterol: ${hdlCholesterol} mg/dL\n` +
-      `• Systolic BP: ${systolicBP} mmHg${onBPTreatment ? ' (on treatment)' : ''}\n` +
-      `• Smoker: ${isSmoker ? 'Yes' : 'No'}\n` +
-      `• Diabetes: ${hasDiabetes ? 'Yes' : 'No'}\n\n` +
-      `Recommendations based on risk:\n` +
-      (riskCategory === 'High' ? 
-        '• Consider high-intensity statin therapy\n' +
-        '• Aim for LDL < 70 mg/dL\n' +
-        '• Consider aspirin therapy if benefits outweigh bleeding risk\n' +
-        '• Strict blood pressure control (<130/80 mmHg)' :
-      riskCategory === 'Intermediate' ?
-        '• Consider moderate-intensity statin therapy\n' +
-        '• Aim for LDL < 100 mg/dL\n' +
-        '• Consider aspirin therapy in select patients\n' +
-        '• Blood pressure control (<130/80 mmHg)' :
-      riskCategory === 'Borderline' ?
-        '• Consider moderate-intensity statin therapy if other risk factors present\n' +
-        '• Aim for LDL < 130 mg/dL\n' +
-        '• Blood pressure control (<130/80 mmHg)' :
-        '• Maintain healthy lifestyle\n' +
-        '• Reassess risk in 4-6 years\n' +
-        '• Blood pressure control (<130/80 mmHg)');
+    const status: CalculationStatus = risk < 10 ? 'success' : risk < 20 ? 'warning' : 'danger';
 
     return {
-      result: riskPercentage,
-      interpretation: interpretation,
-      status: riskCategory === 'High' ? 'danger' : 
-              riskCategory === 'Intermediate' ? 'warning' :
-              riskCategory === 'Borderline' ? 'warning' : 'success'
+      result: Math.round(risk * 10) / 10,
+      status,
+      interpretation:
+        'Estimated 10-year risk of cardiovascular disease: coronary heart disease, stroke or TIA, peripheral arterial disease or heart failure.\n\n' +
+        'Colour: green under 10%, amber 10–20%, red 20% or more. Treatment thresholds differ between guidelines; use your local guideline ' +
+        '(for example the Pooled Cohort Equations, QRISK3 or SCORE2, which are calibrated for other populations).',
     };
   },
-  formula: `Framingham Risk Score - 10-Year Cardiovascular Disease (CVD) Risk
-
-  The Framingham Risk Score estimates the 10-year risk of developing CVD using a points-based system. The calculation considers multiple risk factors that contribute to cardiovascular health:
-  1. Age and Gender: Baseline risk increases with age and differs by gender
-  2. Total Cholesterol: Higher levels increase risk
-  3. HDL Cholesterol: Lower levels increase risk
-  4. Systolic Blood Pressure: Higher levels increase risk
-  5. Blood Pressure Treatment: Indicates existing hypertension
-  6. Smoking Status: Current smoking significantly increases risk
-  7. Diabetes Status: Diabetes is a major risk factor for CVD
-
-  Simplified Calculation (for reference):
-  - Base points are assigned based on age and gender
-  - Points are added for each risk factor
-  - Total points are converted to a 10-year risk percentage
-
-  Risk Categories:
-  - Low Risk: <10% chance of CVD in 10 years
-  - Intermediate Risk: 10-20% chance
-  - High Risk: >20% chance
-
-  Note: This calculator uses a simplified algorithm. For clinical decisions, please refer to the full Framingham Risk Assessment.`,
+  formula:
+    'Risk = 1 − S₀^exp(ΣβX − mean), with X the natural logarithm of age, total cholesterol, HDL cholesterol and systolic BP (mg/dL, mmHg), ' +
+    'and 1 or 0 for smoking and diabetes.\n\n' +
+    'Men: β = 3.06117 ln age + 1.12370 ln TC − 0.93263 ln HDL + 1.93303 ln SBP (untreated) or 1.99881 ln SBP (treated) ' +
+    '+ 0.65451 smoker + 0.57367 diabetes; S₀ = 0.88936; mean = 23.9802\n\n' +
+    'Women: β = 2.32888 ln age + 1.20904 ln TC − 0.70833 ln HDL + 2.76157 ln SBP (untreated) or 2.82263 ln SBP (treated) ' +
+    '+ 0.52873 smoker + 0.69154 diabetes; S₀ = 0.95012; mean = 26.1931',
   references: [
-    'D\'Agostino RB, Vasan RS, Pencina MJ, et al. General cardiovascular risk profile for use in primary care: the Framingham Heart Study. Circulation. 2008;117(6):743-753.',
-    'Goff DC, Lloyd-Jones DM, Bennett G, et al. 2013 ACC/AHA guideline on the assessment of cardiovascular risk: a report of the American College of Cardiology/American Heart Association Task Force on Practice Guidelines. Circulation. 2014;129(25 Suppl 2):S49-S73.'
+    "D'Agostino RB Sr, Vasan RS, Pencina MJ, et al. General cardiovascular risk profile for use in primary care: the Framingham Heart Study. Circulation. 2008;117(6):743-753.",
+    'Framingham Heart Study. Cardiovascular Disease (10-year risk). https://www.framinghamheartstudy.org/fhs-risk-functions/cardiovascular-disease-10-year-risk/',
   ],
-  resultUnit: '%'
+  resultUnit: '%',
 };
+
+export default framinghamConfig;

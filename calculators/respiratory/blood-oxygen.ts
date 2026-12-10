@@ -1,68 +1,50 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { HEMOGLOBIN, PRESSURE } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const bloodOxygenConfig: CalculatorConfig = {
   id: 'blood-oxygen',
   name: 'Oxygen Content of Blood',
   description: 'Calculates total oxygen carried in blood by hemoglobin and dissolved oxygen.',
-  category: 'Respiratory',
+  category: 'respiratory',
   resultUnit: 'mL/dL',
   fields: [
     {
       id: 'hemoglobin',
+      min: 2,
+      max: 25,
+      units: HEMOGLOBIN,
       type: 'number',
       label: 'Hemoglobin',
       placeholder: 'Enter hemoglobin level',
-      unit: 'g/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'saturation',
+      min: 0,
+      max: 100,
       type: 'number',
       label: 'Oxygen Saturation',
       placeholder: 'Enter oxygen saturation',
       unit: '%',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'pao2',
+      units: PRESSURE,
+      min: 0,
+      max: 800,
       type: 'number',
       label: 'PaO₂',
       placeholder: 'Enter partial pressure of oxygen',
-      unit: 'mmHg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    
-    if (!values.hemoglobin) {
-      errors.hemoglobin = 'Hemoglobin is required';
-    } else if (isNaN(Number(values.hemoglobin)) || Number(values.hemoglobin) <= 0) {
-      errors.hemoglobin = 'Hemoglobin must be a positive number';
-    }
-    
-    if (!values.saturation) {
-      errors.saturation = 'Oxygen saturation is required';
-    } else {
-      const sat = Number(values.saturation);
-      if (isNaN(sat) || sat < 0 || sat > 100) {
-        errors.saturation = 'Oxygen saturation must be between 0 and 100';
-      }
-    }
-    
-    if (!values.pao2) {
-      errors.pao2 = 'PaO₂ is required';
-    } else if (isNaN(Number(values.pao2)) || Number(values.pao2) < 0) {
-      errors.pao2 = 'PaO₂ must be a non-negative number';
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     // Safely parse values, defaulting to 0 if not present or invalid
-    const hgb = typeof values.hemoglobin === 'string' ? parseFloat(values.hemoglobin) || 0 : 0;
-    const sao2 = typeof values.saturation === 'string' ? parseFloat(values.saturation) || 0 : 0; // Keep as percentage for interpretation
-    const pao2 = typeof values.pao2 === 'string' ? parseFloat(values.pao2) || 0 : 0;
+    const hgb = typeof values.hemoglobin === 'string' ? num(values, 'hemoglobin') || 0 : 0;
+    const sao2 = typeof values.saturation === 'string' ? num(values, 'saturation') || 0 : 0; // Keep as percentage for interpretation
+    const pao2 = typeof values.pao2 === 'string' ? num(values, 'pao2') || 0 : 0;
     
     // Oxygen content equation: (1.34 * Hgb * SaO2) + (0.003 * PaO2)
     const oxygenContent = (1.34 * hgb * (sao2 / 100)) + (0.003 * pao2);

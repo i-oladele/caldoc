@@ -1,75 +1,55 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { ALBUMIN } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const correctedAnionGapConfig: CalculatorConfig = {
   id: 'corrected-anion-gap',
   name: 'Anion Gap Corrected for Albumin',
   description: 'More accurate metabolic acidosis evaluation adjusting for low albumin.',
-  category: 'Metabolism',
+  category: 'metabolism',
   fields: [
     {
       id: 'sodium',
+      min: 100,
+      max: 200,
+      unit: 'mmol/L',
       label: 'Sodium (Na⁺)',
       type: 'number',
-      min: 0,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter sodium level',
-      unit: 'mEq/L'
     },
     {
       id: 'chloride',
+      min: 50,
+      max: 150,
+      unit: 'mmol/L',
       label: 'Chloride (Cl⁻)',
       type: 'number',
-      min: 0,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter chloride level',
-      unit: 'mEq/L'
     },
     {
       id: 'bicarbonate',
+      min: 1,
+      max: 60,
+      unit: 'mmol/L',
       label: 'Bicarbonate (HCO₃⁻)',
       type: 'number',
-      min: 0,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter bicarbonate level',
-      unit: 'mEq/L'
     },
     {
       id: 'albumin',
+      min: 0.5,
+      max: 7,
+      units: ALBUMIN,
       label: 'Albumin',
       type: 'number',
-      min: 0.1,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter albumin level',
-      unit: 'g/dL'
     }
   ],
-  validate: (values) => {
-    const requiredFields = ['sodium', 'chloride', 'bicarbonate', 'albumin'];
-    for (const field of requiredFields) {
-      if (values[field] === undefined || values[field] === '') {
-        return `${field} is required`;
-      } else if (isNaN(Number(values[field]))) {
-        return `${field} must be a valid number`;
-      } else if (Number(values[field]) < 0) {
-        return `${field} cannot be negative`;
-      }
-    }
-    
-    if (Number(values.albumin) <= 0) {
-      return 'Albumin must be greater than 0';
-    }
-    
-    return null;
-  },
-  calculate: (values) => {
-    const sodium = parseFloat(values.sodium as string);
-    const chloride = parseFloat(values.chloride as string);
-    const bicarbonate = parseFloat(values.bicarbonate as string);
-    const albumin = parseFloat(values.albumin as string);
+  calculate: (values: CalculatorValues) => {
+    const sodium = num(values, 'sodium');
+    const chloride = num(values, 'chloride');
+    const bicarbonate = num(values, 'bicarbonate');
+    const albumin = num(values, 'albumin');
     
     // Standard anion gap calculation
     const anionGap = sodium - (chloride + bicarbonate);

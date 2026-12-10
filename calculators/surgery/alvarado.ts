@@ -1,10 +1,10 @@
-import { CalculationStatus, CalculatorConfig } from '@/calculators/types';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 
 export const alvaradoConfig: CalculatorConfig = {
   id: 'alvarado',
   name: 'Alvarado Score',
   description: 'Predicts likelihood of appendicitis based on symptoms and signs.',
-  category: 'Surgery',
+  category: 'surgery',
   fields: [
     // Symptoms
     {
@@ -74,11 +74,7 @@ export const alvaradoConfig: CalculatorConfig = {
       keyboardType: 'default'
     }
   ],
-  validate: (values: { [key: string]: string | boolean }) => {
-    // No specific validation needed for checkboxes
-    return null;
-  },
-  calculate: (values: { [key: string]: string | boolean }) => {
+  calculate: (values: CalculatorValues) => {
     // Calculate score (1 point for each positive finding)
     const score =
       (values.migratoryPain ? 1 : 0) +
@@ -120,9 +116,8 @@ export const alvaradoConfig: CalculatorConfig = {
 
     return {
       result: score,
-      interpretation: `Alvarado Score: ${score}/10\n` +
-                     `Probability of Appendicitis: ${probability}\n\n` +
-                     `Recommendation: ${recommendation}\n\n` +
+      headline: `Probability of appendicitis: ${probability}`,
+      interpretation: `Recommendation: ${recommendation}\n\n` +
                      `Clinical Notes:\n${notes}`,
       status,
     };

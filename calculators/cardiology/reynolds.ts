@@ -1,4 +1,5 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CHOLESTEROL } from '@/calculators/units';
 
 const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
 
@@ -48,7 +49,7 @@ export const reynoldsConfig: CalculatorConfig = {
   id: 'reynolds',
   name: 'Reynolds Risk Score',
   description: '10-year cardiovascular risk for adults without diabetes, including hs-CRP and parental history.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     {
       id: 'sex',
@@ -61,43 +62,53 @@ export const reynoldsConfig: CalculatorConfig = {
     },
     {
       id: 'age',
+      min: 45,
+      max: 99,
       type: 'number',
       label: 'Age',
       placeholder: 'Women 45+, men 50+',
       unit: 'years',
-      keyboardType: 'number-pad'
+      keyboardType: 'number-pad',
     },
     {
       id: 'systolicBP',
+      min: 70,
+      max: 260,
       type: 'number',
       label: 'Systolic Blood Pressure',
       placeholder: 'Enter systolic BP',
       unit: 'mmHg',
-      keyboardType: 'number-pad'
+      keyboardType: 'number-pad',
     },
     {
       id: 'totalCholesterol',
+      min: 70,
+      max: 500,
+      units: CHOLESTEROL,
       type: 'number',
       label: 'Total Cholesterol',
       placeholder: 'Enter total cholesterol',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'hdlCholesterol',
+      min: 10,
+      max: 200,
+      units: CHOLESTEROL,
       type: 'number',
       label: 'HDL Cholesterol',
       placeholder: 'Enter HDL cholesterol',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'hsCRP',
+      min: 0.01,
+      max: 50,
       type: 'number',
       label: 'hs-CRP',
       placeholder: 'Enter hs-CRP',
       unit: 'mg/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'smoker',
@@ -112,44 +123,10 @@ export const reynoldsConfig: CalculatorConfig = {
       options: yesNo
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const sex = values.sex;
-    const age = num(values.age);
-    const sbp = num(values.systolicBP);
-    const tc = num(values.totalCholesterol);
-    const hdl = num(values.hdlCholesterol);
-    const crp = num(values.hsCRP);
-
-    if (sex !== 'male' && sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    const minAge = sex === 'male' ? 50 : 45;
-    if (isNaN(age) || age < minAge || age > 99) {
-      errors.age = sex === 'male' || sex === 'female'
-        ? `Age must be between ${minAge} and 99 (the score was derived in ${sex === 'male' ? 'men aged 50' : 'women aged 45'} and over)`
-        : 'Age must be between 45 and 99';
-    }
-    if (isNaN(sbp) || sbp < 70 || sbp > 260) {
-      errors.systolicBP = 'Systolic BP must be between 70 and 260 mmHg';
-    }
-    if (isNaN(tc) || tc < 70 || tc > 500) {
-      errors.totalCholesterol = 'Total cholesterol must be between 70 and 500 mg/dL';
-    }
-    if (isNaN(hdl) || hdl < 10 || hdl > 200) {
-      errors.hdlCholesterol = 'HDL cholesterol must be between 10 and 200 mg/dL';
-    }
-    if (isNaN(crp) || crp <= 0 || crp > 50) {
-      errors.hsCRP = 'hs-CRP must be greater than 0 and at most 50 mg/L';
-    }
-    if (values.smoker !== 'yes' && values.smoker !== 'no') {
-      errors.smoker = 'Please answer the smoking question';
-    }
-    if (values.familyHistory !== 'yes' && values.familyHistory !== 'no') {
-      errors.familyHistory = 'Please answer the family history question';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
+  validate: (values: CalculatorValues) =>
+    values.sex === 'male' && num(values.age) < 50
+      ? { age: 'The score was derived in men aged 50 and over (women 45 and over).' }
+      : null,
   calculate: (values: CalculatorValues) => {
     const crp = num(values.hsCRP);
     const risk = reynoldsRisk({

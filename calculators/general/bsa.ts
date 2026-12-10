@@ -6,37 +6,29 @@ export const bsaConfig: CalculatorConfig = {
   id: 'bsa',
   name: 'Body Surface Area (Mosteller)',
   description: 'Calculates body surface area from height and weight using the Mosteller formula.',
-  category: 'General',
+  category: 'general',
   fields: [
     {
       id: 'height',
+      min: 30,
+      max: 250,
       type: 'number',
       label: 'Height',
       placeholder: 'Enter height',
       unit: 'cm',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'weight',
+      min: 0.5,
+      max: 400,
       type: 'number',
       label: 'Weight',
       placeholder: 'Enter weight',
       unit: 'kg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const height = num(values.height);
-    const weight = num(values.weight);
-    if (isNaN(height) || height < 30 || height > 250) {
-      errors.height = 'Height must be between 30 and 250 cm';
-    }
-    if (isNaN(weight) || weight < 0.5 || weight > 400) {
-      errors.weight = 'Weight must be between 0.5 and 400 kg';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const height = num(values.height);
     const weight = num(values.weight);

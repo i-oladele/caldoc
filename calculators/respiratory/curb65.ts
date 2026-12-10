@@ -1,10 +1,18 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { BUN, asEntered } from '@/calculators/units';
+import { num } from '@/calculators/form';
+
+/** Urea >7 mmol/L (the original criterion), or BUN >19 mg/dL where BUN is reported. */
+const ureaCriterion = (values: CalculatorValues) => {
+  const { value, unit } = asEntered(values, 'urea', BUN);
+  return unit === 'mmol/L' ? value > 7 : value > 19;
+};
 
 const curb65Config: CalculatorConfig = {
   id: 'curb65',
   name: 'CURB-65 Score',
   description: 'Assesses severity and need for hospitalization in community-acquired pneumonia.',
-  category: 'Respiratory',
+  category: 'respiratory',
   fields: [
     // Confusion
     {
@@ -18,97 +26,67 @@ const curb65Config: CalculatorConfig = {
     // Urea
     {
       id: 'urea',
+      label: 'Urea / BUN',
+      min: 0.5,
+      max: 300,
+      units: BUN,
       type: 'number',
-      label: 'Blood Urea Nitrogen',
       placeholder: 'Enter BUN (mg/dL)',
-      unit: 'mg/dL',
       keyboardType: 'decimal-pad',
-      min: 0,
-      step: 0.1
     },
     // Respiratory rate
     {
       id: 'respiratoryRate',
+      min: 4,
+      max: 80,
       type: 'number',
       label: 'Respiratory Rate',
       placeholder: 'Enter breaths/min',
       unit: '/min',
       keyboardType: 'number-pad',
-      min: 0
     },
     // Blood pressure
     {
       id: 'systolicBP',
+      min: 30,
+      max: 300,
       type: 'number',
       label: 'Systolic BP',
       placeholder: 'Enter SBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     {
       id: 'diastolicBP',
+      min: 10,
+      max: 200,
       type: 'number',
       label: 'Diastolic BP',
       placeholder: 'Enter DBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     // Age
     {
       id: 'age',
+      min: 18,
+      max: 120,
       type: 'number',
       label: 'Age',
       placeholder: 'Enter age (years)',
       unit: 'years',
-      min: 0,
-          max: 120
     }
   ],
-  validate: (values: { [key: string]: string | boolean | number | undefined }) => {
-    const requiredFields = ['urea', 'respiratoryRate', 'systolicBP', 'diastolicBP', 'age'];
-    
-    for (const field of requiredFields) {
-    const value = values[field];
-    if (value === '' || value === undefined || value === null) {
-      return `Please fill in the ${field} field`;
-        }
-    }
-  
-    // Validate numeric ranges
-    const numericChecks = [
-    { field: 'urea', min: 0, max: 200 },
-    { field: 'respiratoryRate', min: 0, max: 60 },
-    { field: 'systolicBP', min: 0, max: 300 },
-    { field: 'diastolicBP', min: 0, max: 200 },
-    { field: 'age', min: 0, max: 120 }
-      ];
-  
-    for (const check of numericChecks) {
-    const value = parseFloat(values[check.field] as string);
-  if (isNaN(value) || value < check.min || (check.max !== undefined && value > check.max)) {
-    return `${check.field} must be between ${check.min} and ${check.max}`;
-  }
-  }
-  
-  // Validate SBP > DBP
-  const sbp = parseFloat(values.systolicBP as string);
-  const dbp = parseFloat(values.diastolicBP as string);
-  if (dbp >= sbp) {
-    return 'Diastolic BP must be less than systolic BP';
-  }
-  
-  return null;
-  },
-  calculate: (values: { [key: string]: string | boolean | number | undefined }) => {
+  validate: (values: CalculatorValues) =>
+    num(values, 'diastolicBP') >= num(values, 'systolicBP') ? { diastolicBP: 'Diastolic BP must be lower than systolic BP.' } : null,
+  calculate: (values: CalculatorValues) => {
     // Calculate score (1 point for each)
     const confusion = values.confusion ? 1 : 0;
-      const urea = parseFloat(values.urea as string) > 19 ? 1 : 0; // BUN > 19 mg/dL (7 mmol/L)
-      const respiratoryRate = parseFloat(values.respiratoryRate as string) >= 30 ? 1 : 0;
-      const bloodPressure = (parseFloat(values.systolicBP as string) < 90 || 
-                           parseFloat(values.diastolicBP as string) <= 60) ? 1 : 0;
-      const age = parseFloat(values.age as string) >= 65 ? 1 : 0;
+      const urea = ureaCriterion(values) ? 1 : 0;
+      const respiratoryRate = num(values, 'respiratoryRate') >= 30 ? 1 : 0;
+      const bloodPressure = (num(values, 'systolicBP') < 90 || 
+                           num(values, 'diastolicBP') <= 60) ? 1 : 0;
+      const age = num(values, 'age') >= 65 ? 1 : 0;
   
       const score = confusion + urea + respiratoryRate + bloodPressure + age;
   

@@ -1,43 +1,34 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const shockIndexConfig: CalculatorConfig = {
   id: 'shock-index',
   name: 'Shock Index',
   description: 'Calculates the Shock Index (heart rate divided by systolic blood pressure) to assess the severity of shock.',
-  category: 'Critical Care',
+  category: 'critical-care',
   fields: [
     {
       id: 'heartRate',
+      min: 20,
+      max: 300,
       type: 'number',
       label: 'Heart Rate',
       placeholder: 'Enter heart rate (bpm)',
-      unit: 'bpm'
+      unit: 'bpm',
     },
     {
       id: 'systolicBP',
+      min: 30,
+      max: 300,
       type: 'number',
       label: 'Systolic Blood Pressure',
       placeholder: 'Enter systolic blood pressure (mmHg)',
-      unit: 'mmHg'
+      unit: 'mmHg',
     }
   ],
-  validate: (values: Record<string, string | boolean>) => {
-    const hr = parseFloat(values['heartRate'] as string);
-    const sbp = parseFloat(values['systolicBP'] as string);
-    const errors: Record<string, string> = {};
-    
-    if (isNaN(hr) || hr <= 0) {
-      errors['heartRate'] = 'Heart rate must be positive';
-    }
-    if (isNaN(sbp) || sbp <= 0) {
-      errors['systolicBP'] = 'Systolic blood pressure must be positive';
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: Record<string, string | boolean>) => {
-    const hr = parseFloat(values['heartRate'] as string);
-    const sbp = parseFloat(values['systolicBP'] as string);
+  calculate: (values: CalculatorValues) => {
+    const hr = num(values, 'heartRate');
+    const sbp = num(values, 'systolicBP');
     const shockIndex = hr / sbp;
     
     let interpretation = '';

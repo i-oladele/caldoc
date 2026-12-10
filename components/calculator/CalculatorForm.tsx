@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { CalculatorValues, InputField } from '@/calculators/types';
+import { selectedUnit, unitKey } from '@/calculators/form';
+import type { CalculatorValues, InputField, UnitOption } from '@/calculators/types';
 import { DateField } from './DateField';
 import { calculatorColors as colors } from './theme';
 
@@ -12,7 +13,8 @@ interface CalculatorFormProps {
   errors: Record<string, string>;
   /** A message about the form as a whole, shown above the Calculate button. */
   formError: string | null;
-  onChange: (fieldId: string, value: string | boolean) => void;
+  /** Receives a field's value, or for a field with several units its unit under `${fieldId}Unit`. */
+  onChange: (key: string, value: string | boolean) => void;
   onSubmit: () => void;
   onReset: () => void;
   /** Receives each field's container so the screen can scroll to it (e.g. the first error). */
@@ -22,8 +24,11 @@ interface CalculatorFormProps {
 type FieldProps = {
   field: InputField;
   value: CalculatorValues[string] | undefined;
+  /** The unit chosen for a field with several units. */
+  unit?: UnitOption;
   error?: string;
   onChange: (value: string | boolean) => void;
+  onUnitChange: (unit: string) => void;
   onSubmit: () => void;
 };
 
@@ -34,19 +39,61 @@ function FieldError({ message }: { message?: string }) {
   return <Text style={styles.fieldError}>{message}</Text>;
 }
 
-function NumberField({ field, value, error, onChange, onSubmit }: FieldProps) {
-  const [focused, setFocused] = useState(false);
+function Label({ field }: { field: InputField }) {
   return (
     <>
       <Text style={styles.label}>{field.label}</Text>
+      {field.hint ? <Text style={styles.hint}>{field.hint}</Text> : null}
+    </>
+  );
+}
+
+/** Lets the user enter a value in any of the field's units (e.g. mg/dL or µmol/L). */
+function UnitPicker({ field, unit, onUnitChange }: Pick<FieldProps, 'field' | 'unit' | 'onUnitChange'>) {
+  const units = field.units ?? [];
+  return (
+    <View style={styles.unitPicker} accessibilityRole="radiogroup" accessibilityLabel={`${field.label} unit`}>
+      {units.map(option => {
+        const selected = option.value === unit?.value;
+        return (
+          <Pressable
+            key={option.value}
+            testID={`field-${field.id}-unit-${option.value}`}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={option.label}
+            onPress={() => onUnitChange(option.value)}
+            hitSlop={4}
+            style={[styles.unitOption, selected && styles.unitOptionSelected]}
+          >
+            <Text style={[styles.unitOptionText, selected && styles.unitOptionTextSelected]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function NumberField({ field, value, unit, error, onChange, onUnitChange, onSubmit }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+  const unitLabel = unit?.label ?? field.unit;
+  return (
+    <>
+      <View style={styles.labelRow}>
+        <View style={styles.labelText}>
+          <Label field={field} />
+        </View>
+        {(field.units?.length ?? 0) > 1 ? <UnitPicker field={field} unit={unit} onUnitChange={onUnitChange} /> : null}
+      </View>
       <View style={[styles.inputRow, focused && styles.inputRowFocused, !!error && styles.inputRowError]}>
         <TextInput
           testID={`field-${field.id}`}
-          accessibilityLabel={field.unit ? `${field.label} (${field.unit})` : field.label}
+          accessibilityLabel={unitLabel ? `${field.label} (${unitLabel})` : field.label}
           style={styles.input}
           value={asText(value)}
-          // Some keyboards (e.g. in many European locales) type a decimal comma; the formulas need a point.
-          onChangeText={text => onChange(field.type === 'number' ? text.replace(/,/g, '.') : text)}
+          // Kept exactly as typed: the calculator reads a decimal comma, and refuses a comma that
+          // could be a thousands separator instead of guessing (see parseNumber).
+          onChangeText={onChange}
           keyboardType={field.keyboardType ?? 'decimal-pad'}
           placeholder={field.placeholder ?? 'Enter value'}
           placeholderTextColor={colors.placeholder}
@@ -58,7 +105,7 @@ function NumberField({ field, value, error, onChange, onSubmit }: FieldProps) {
           selectionColor={colors.primary}
           underlineColorAndroid="transparent"
         />
-        {field.unit ? <Text style={styles.unit}>{field.unit}</Text> : null}
+        {unitLabel ? <Text style={styles.unit}>{unitLabel}</Text> : null}
       </View>
       <FieldError message={error} />
     </>
@@ -71,7 +118,7 @@ function OptionField({ field, value, error, onChange }: FieldProps) {
   const inline = options.length <= 3 && options.every(option => option.label.length <= 14);
   return (
     <>
-      <Text style={styles.label}>{field.label}</Text>
+      <Label field={field} />
       <View accessibilityRole="radiogroup" accessibilityLabel={field.label} style={inline ? styles.optionsInline : styles.optionsStacked}>
         {options.map(option => {
           const selected = value === option.value;
@@ -124,7 +171,10 @@ function CheckboxField({ field, value, error, onChange }: FieldProps) {
         <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
           {checked ? <Text style={styles.checkmark}>✓</Text> : null}
         </View>
-        <Text style={styles.checkboxLabel}>{field.label}</Text>
+        <View style={styles.checkboxText}>
+          <Text style={styles.checkboxLabel}>{field.label}</Text>
+          {field.hint ? <Text style={[styles.hint, styles.checkboxHint]}>{field.hint}</Text> : null}
+        </View>
       </Pressable>
       <FieldError message={error} />
     </>
@@ -134,7 +184,7 @@ function CheckboxField({ field, value, error, onChange }: FieldProps) {
 function DateInputField({ field, value, error, onChange }: FieldProps) {
   return (
     <>
-      <Text style={styles.label}>{field.label}</Text>
+      <Label field={field} />
       <DateField
         testID={`field-${field.id}`}
         label={field.label}
@@ -189,8 +239,10 @@ export function CalculatorForm({
           <Field
             field={field}
             value={values[field.id]}
+            unit={selectedUnit(field, values)}
             error={errors[field.id]}
             onChange={value => onChange(field.id, value)}
+            onUnitChange={unit => onChange(unitKey(field.id), unit)}
             onSubmit={onSubmit}
           />
         </View>
@@ -262,6 +314,47 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: 8,
     fontFamily: 'DMSans_500Medium',
+  },
+  hint: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+    marginTop: -4,
+    marginBottom: 8,
+    fontFamily: 'DMSans_400Regular',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  labelText: {
+    flex: 1,
+  },
+  unitPicker: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  unitOption: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    backgroundColor: colors.surface,
+  },
+  unitOptionSelected: {
+    backgroundColor: colors.primary,
+  },
+  unitOptionText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontFamily: 'DMSans_500Medium',
+  },
+  unitOptionTextSelected: {
+    color: '#FFFFFF',
   },
   inputRow: {
     flexDirection: 'row',
@@ -386,8 +479,14 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontFamily: 'DMSans_700Bold',
   },
-  checkboxLabel: {
+  checkboxText: {
     flex: 1,
+  },
+  checkboxHint: {
+    marginTop: 2,
+    marginBottom: 0,
+  },
+  checkboxLabel: {
     fontSize: 15,
     color: colors.text,
     fontFamily: 'DMSans_500Medium',

@@ -4,9 +4,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatResult, initialValues, runCalculator } from '@/calculators/form';
+import { formatResult, initialValues, runCalculator, unitKey, unitSetKey } from '@/calculators/form';
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { useUnitPreferences } from '@/context/UnitPreferencesContext';
 import { CalculatorForm } from './CalculatorForm';
 import { CalculatorResult } from './CalculatorResult';
 import { calculatorColors as colors } from './theme';
@@ -33,8 +34,9 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
     [config],
   );
 
+  const { preferredUnits, setPreferredUnit } = useUnitPreferences();
   const [tab, setTab] = useState<Tab>('calculator');
-  const [values, setValues] = useState<CalculatorValues>(() => initialValues(config));
+  const [values, setValues] = useState<CalculatorValues>(() => initialValues(config, preferredUnits));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<CalculationResult | null>(null);
@@ -52,8 +54,14 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
     }
   }, []);
 
-  const handleChange = (fieldId: string, value: string | boolean) => {
-    setValues(prev => ({ ...prev, [fieldId]: value }));
+  const handleChange = (key: string, value: string | boolean) => {
+    setValues(prev => ({ ...prev, [key]: value }));
+    // A unit chosen here becomes the default for the same kind of value everywhere.
+    const unitField = config.fields.find(field => field.units && unitKey(field.id) === key);
+    if (unitField?.units && typeof value === 'string') {
+      setPreferredUnit(unitSetKey(unitField.units), value);
+    }
+    const fieldId = unitField ? unitField.id : key;
     // A result shown next to edited inputs would be out of date.
     setResult(null);
     setFormError(null);
@@ -73,7 +81,7 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
       setFormError(null);
       setResult(outcome.result);
       AccessibilityInfo.announceForAccessibility(
-        `Result: ${formatResult(outcome.result.result)} ${config.resultUnit}`.trim(),
+        `Result: ${formatResult(outcome.result.result)} ${outcome.result.resultUnit ?? config.resultUnit}`.trim(),
       );
       // Wait a frame for the result card to lay out before scrolling to it.
       requestAnimationFrame(() => scrollTo(resultView.current));
@@ -90,7 +98,7 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
   };
 
   const handleReset = () => {
-    setValues(initialValues(config));
+    setValues(initialValues(config, preferredUnits));
     setErrors({});
     setFormError(null);
     setResult(null);
@@ -156,8 +164,9 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
                 <View ref={resultView}>
                   <CalculatorResult
                     result={result.result}
+                    headline={result.headline}
                     interpretation={result.interpretation}
-                    resultUnit={config.resultUnit}
+                    resultUnit={result.resultUnit ?? config.resultUnit}
                     status={result.status}
                   />
                 </View>

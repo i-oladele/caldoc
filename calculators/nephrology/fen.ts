@@ -1,4 +1,6 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CREATININE, URINE_CREATININE } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const fenConfig: CalculatorConfig = {
   id: 'fen',
@@ -9,63 +11,50 @@ export const fenConfig: CalculatorConfig = {
   fields: [
     {
       id: 'urineSodium',
+      min: 1,
+      max: 300,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Urine Sodium',
       placeholder: 'Enter urine sodium (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'serumSodium',
+      min: 100,
+      max: 200,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Serum Sodium',
       placeholder: 'Enter serum sodium (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'urineCreatinine',
+      min: 1,
+      max: 1000,
+      units: URINE_CREATININE,
       type: 'number',
       label: 'Urine Creatinine',
       placeholder: 'Enter urine creatinine (mg/dL)',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'serumCreatinine',
+      min: 0.1,
+      max: 25,
+      units: CREATININE,
       type: 'number',
       label: 'Serum Creatinine',
       placeholder: 'Enter serum creatinine (mg/dL)',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    const urineNa = parseFloat(values['urineSodium']);
-    const serumNa = parseFloat(values['serumSodium']);
-    const urineCr = parseFloat(values['urineCreatinine']);
-    const serumCr = parseFloat(values['serumCreatinine']);
-    
-    if (isNaN(urineNa) || urineNa <= 0) {
-      errors['urineSodium'] = 'Urine sodium must be positive';
-    }
-    if (isNaN(serumNa) || serumNa <= 0) {
-      errors['serumSodium'] = 'Serum sodium must be positive';
-    }
-    if (isNaN(urineCr) || urineCr <= 0) {
-      errors['urineCreatinine'] = 'Urine creatinine must be positive';
-    }
-    if (isNaN(serumCr) || serumCr <= 0) {
-      errors['serumCreatinine'] = 'Serum creatinine must be positive';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string }) => {
-    const urineNa = parseFloat(values['urineSodium']);
-    const serumNa = parseFloat(values['serumSodium']);
-    const urineCr = parseFloat(values['urineCreatinine']);
-    const serumCr = parseFloat(values['serumCreatinine']);
+  calculate: (values: CalculatorValues) => {
+    const urineNa = num(values, 'urineSodium');
+    const serumNa = num(values, 'serumSodium');
+    const urineCr = num(values, 'urineCreatinine');
+    const serumCr = num(values, 'serumCreatinine');
     const fen = ((urineNa / serumNa) / (urineCr / serumCr)) * 100;
     
     let interpretation = '';

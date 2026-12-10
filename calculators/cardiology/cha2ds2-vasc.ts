@@ -10,7 +10,7 @@ export const cha2ds2VascConfig: CalculatorConfig = {
   id: 'cha2ds2-vasc',
   name: 'CHA₂DS₂-VASc Score',
   description: 'Estimates stroke risk in atrial fibrillation to guide oral anticoagulation.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     {
       id: 'sex',
@@ -37,16 +37,6 @@ export const cha2ds2VascConfig: CalculatorConfig = {
     checkbox('strokeTIA', 'Prior stroke, TIA or thromboembolism'),
     checkbox('vascularDisease', 'Vascular disease (prior MI, peripheral artery disease or aortic plaque)')
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    if (!['under65', '65to74', '75plus'].includes(String(values.ageGroup ?? ''))) {
-      errors.ageGroup = 'Please select an age group';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const female = values.sex === 'female';
 

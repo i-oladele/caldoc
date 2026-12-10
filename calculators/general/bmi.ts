@@ -6,37 +6,29 @@ export const bmiConfig: CalculatorConfig = {
   id: 'bmi',
   name: 'Body Mass Index (BMI)',
   description: 'Calculates adult BMI from weight and height, with the WHO weight categories.',
-  category: 'General',
+  category: 'general',
   fields: [
     {
       id: 'weight',
+      min: 20,
+      max: 400,
       type: 'number',
       label: 'Weight',
       placeholder: 'Enter weight',
       unit: 'kg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'height',
+      min: 100,
+      max: 250,
       type: 'number',
       label: 'Height',
       placeholder: 'Enter height',
       unit: 'cm',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const weight = num(values.weight);
-    const height = num(values.height);
-    if (isNaN(weight) || weight < 20 || weight > 400) {
-      errors.weight = 'Weight must be between 20 and 400 kg';
-    }
-    if (isNaN(height) || height < 100 || height > 250) {
-      errors.height = 'Height must be between 100 and 250 cm';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const weight = num(values.weight);
     const heightM = num(values.height) / 100;

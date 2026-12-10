@@ -1,4 +1,4 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { DAY_MS, formatLongDate, localIsoDate, parseIsoDate } from '@/utils/dates';
 
 /** Naegele's rule: the estimated due date is 280 days (40 weeks) after the LMP. */
@@ -38,7 +38,7 @@ export const gestationalAgeConfig: CalculatorConfig = {
       defaultValue: () => localIsoDate(),
     },
   ],
-  validate: (values) => {
+  validate: (values: CalculatorValues) => {
     const errors: Record<string, string> = {};
     const lmp = parseIsoDate(values.lmpDate);
     const current = parseIsoDate(values.currentDate);
@@ -57,7 +57,7 @@ export const gestationalAgeConfig: CalculatorConfig = {
 
     return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values) => {
+  calculate: (values: CalculatorValues) => {
     const lmp = parseIsoDate(values.lmpDate) as number;
     const current = parseIsoDate(values.currentDate) as number;
     const days = Math.round((current - lmp) / DAY_MS);

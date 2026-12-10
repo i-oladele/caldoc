@@ -1,72 +1,65 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CREATININE, PHOSPHATE, URINE_CREATININE } from '@/calculators/units';
 
 export const trpConfig: CalculatorConfig = {
   id: 'trp',
   name: 'Tubular Reabsorption of Phosphate (TRP)',
   description: 'Assesses renal phosphate handling and helps in the evaluation of disorders of phosphate metabolism.',
-  category: 'Nephrology',
+  category: 'nephrology',
   resultUnit: '%',
   fields: [
     {
       id: 'serumPhosphorus',
+      label: 'Serum Phosphate',
+      min: 0.5,
+      max: 20,
+      units: PHOSPHATE,
       type: 'number',
-      label: 'Serum Phosphorus',
       placeholder: 'Enter serum phosphorus level',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'serumCreatinine',
+      min: 0.1,
+      max: 25,
+      units: CREATININE,
       type: 'number',
       label: 'Serum Creatinine',
       placeholder: 'Enter serum creatinine level',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'urinePhosphorus',
+      label: 'Urine Phosphate',
+      min: 1,
+      max: 500,
+      units: PHOSPHATE,
       type: 'number',
-      label: 'Urine Phosphorus',
       placeholder: 'Enter urine phosphorus level',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'urineCreatinine',
+      min: 1,
+      max: 1000,
+      units: URINE_CREATININE,
       type: 'number',
       label: 'Urine Creatinine',
       placeholder: 'Enter urine creatinine level',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'urineVolume',
+      label: 'Urine Volume (24-hour)',
+      min: 0.1,
+      max: 10,
       type: 'number',
-      label: 'Urine Volume',
       placeholder: 'Enter 24-hour urine volume',
       unit: 'L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string | number | boolean }) => {
-    const errors: { [key: string]: string } = {};
-    
-    const requiredFields = ['serumPhosphorus', 'serumCreatinine', 'urinePhosphorus', 'urineCreatinine', 'urineVolume'];
-    
-    requiredFields.forEach(field => {
-      const value = values[field];
-      const numValue = typeof value === 'string' ? parseFloat(value) : value as number;
-      
-      if (value === undefined || value === null || value === '') {
-        errors[field] = 'This field is required';
-      } else if (isNaN(numValue) || numValue <= 0) {
-        errors[field] = 'Must be a positive number';
-      }
-    });
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string | number | boolean }) => {
+  calculate: (values: CalculatorValues) => {
     const parseValue = (val: string | number | boolean): number => {
       if (typeof val === 'number') return val;
       if (typeof val === 'string') return parseFloat(val);

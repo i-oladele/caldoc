@@ -1,4 +1,4 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
 
 export const apgarConfig: CalculatorConfig = {
   id: 'apgar',
@@ -67,19 +67,9 @@ export const apgarConfig: CalculatorConfig = {
       required: true
     }
   ],
-  validate: (values) => {
-    const fields = ['appearance', 'pulse', 'grimace', 'activity', 'respiration'];
-    for (const field of fields) {
-      const score = parseInt(values[field] || '');
-      if (isNaN(score) || score < 0 || score > 2) {
-        return `Please select a score for ${field}`;
-      }
-    }
-    return null;
-  },
-  calculate: (values) => {
+  calculate: (values: CalculatorValues) => {
     const totalScore = ['appearance', 'pulse', 'grimace', 'activity', 'respiration']
-      .reduce((sum, field) => sum + parseInt(values[field] || '0'), 0);
+      .reduce((sum, field) => sum + Number(values[field]), 0);
     
     let interpretation = '';
     let status: 'success' | 'warning' | 'danger' = 'success';

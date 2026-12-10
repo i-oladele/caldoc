@@ -6,12 +6,13 @@ import fs from 'fs';
 import path from 'path';
 
 import { CALCULATORS, getCalculator } from '@/calculators';
+import { runCalculator } from '@/calculators/form';
 import { CALCULATIONS } from '@/data/calculations';
 
 const CALCULATORS_DIR = path.join(__dirname, '..', 'calculators');
 
 /** Config files that exist but are deliberately not offered in the app yet. */
-const UNLISTED = ['critical-care/apache-ii'];
+const UNLISTED = ['critical-care/apache-ii', 'respiratory/p50'];
 
 describe('calculator registry', () => {
   it('has unique ids in the list', () => {
@@ -32,7 +33,7 @@ describe('calculator registry', () => {
           .filter(file => file.endsWith('.ts'))
           .map(file => `${dir.name}/${file.replace(/\.ts$/, '')}`),
       );
-    const registeredFiles = CALCULATIONS.map(c => `${c.category.toLowerCase()}/${c.id}`);
+    const registeredFiles = CALCULATIONS.map(c => `${c.category}/${c.id}`);
     expect(files.filter(file => !registeredFiles.includes(file) && !UNLISTED.includes(file))).toEqual([]);
     expect(registeredFiles.filter(file => !files.includes(file))).toEqual([]);
   });
@@ -70,10 +71,24 @@ describe('calculator registry', () => {
     });
 
     it('rejects an empty form, or returns a finite result when every input is optional', () => {
-      const errors = config.validate({});
-      const rejected = errors !== null && (typeof errors === 'string' || Object.keys(errors).length > 0);
-      if (!rejected) {
-        expect(Number.isFinite(config.calculate({}).result)).toBe(true);
+      const outcome = runCalculator(config, {});
+      if (outcome.ok) {
+        expect(Number.isFinite(outcome.result.result)).toBe(true);
+      } else {
+        expect(Object.keys(outcome.fieldErrors).length > 0 || outcome.formError).toBeTruthy();
+      }
+    });
+
+    it('gives every number field limits, so mistyped or wrong-unit values are caught', () => {
+      for (const field of config.fields.filter(f => f.type === 'number')) {
+        expect([field.id, typeof field.min, typeof field.max]).toEqual([field.id, 'number', 'number']);
+        expect(field.min!).toBeLessThan(field.max!);
+      }
+    });
+
+    it('marks each selectable unit list with exactly one base unit', () => {
+      for (const field of config.fields.filter(f => f.units)) {
+        expect([field.id, field.units!.filter(unit => unit.factor === 1).length]).toEqual([field.id, 1]);
       }
     });
   });

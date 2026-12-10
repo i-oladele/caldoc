@@ -1,4 +1,5 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const gcsConfig: CalculatorConfig = {
   id: 'gcs',
@@ -49,16 +50,10 @@ export const gcsConfig: CalculatorConfig = {
       required: true
     }
   ],
-  validate: (values: Record<string, string | boolean>) => {
-    if (!values.eyeOpening) return 'Please select an Eye Opening score';
-    if (!values.verbalResponse) return 'Please select a Verbal Response score';
-    if (!values.motorResponse) return 'Please select a Motor Response score';
-    return null;
-  },
-  calculate: (values: Record<string, string | boolean>) => {
-    const eye = parseInt(values.eyeOpening as string);
-    const verbal = parseInt(values.verbalResponse as string);
-    const motor = parseInt(values.motorResponse as string);
+  calculate: (values: CalculatorValues) => {
+    const eye = num(values, 'eyeOpening');
+    const verbal = num(values, 'verbalResponse');
+    const motor = num(values, 'motorResponse');
     const score = eye + verbal + motor;
     
     let severity = '';

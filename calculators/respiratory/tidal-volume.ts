@@ -1,4 +1,6 @@
 import { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { HEIGHT_INCHES } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const tidalVolumeConfig: CalculatorConfig = {
   id: 'tidal-volume',
@@ -8,13 +10,13 @@ export const tidalVolumeConfig: CalculatorConfig = {
   fields: [
     { 
       id: 'height',
+      min: 40,
+      max: 96,
+      units: HEIGHT_INCHES,
       type: 'number',
       label: 'Height', 
       placeholder: 'Enter height (inches)', 
-      unit: 'inches', 
       keyboardType: 'numeric',
-      min: 0,
-      step: 0.1
     },
     {
       id: 'sex',
@@ -36,29 +38,12 @@ export const tidalVolumeConfig: CalculatorConfig = {
       keyboardType: 'numeric',
       min: 6,
       max: 8,
-      step: 0.1
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const height = typeof values.height === 'string' ? parseFloat(values.height) : values.height as number;
-    const sex = typeof values.sex === 'string' ? values.sex.toUpperCase() : '';
-    const desiredVolume = typeof values.desiredVolume === 'string' ? parseFloat(values.desiredVolume) : values.desiredVolume as number;
-    
-    if (isNaN(height) || height <= 0) {
-      return 'Height must be positive';
-    }
-    if (sex !== 'M' && sex !== 'F') {
-      return 'Sex must be M (male) or F (female)';
-    }
-    if (isNaN(desiredVolume) || desiredVolume < 6 || desiredVolume > 8) {
-      return 'Desired volume must be between 6 and 8 mL/kg';
-    }
-    return null;
-  },
   calculate: (values: CalculatorValues): CalculationResult => {
-    const height = typeof values.height === 'string' ? parseFloat(values.height) : values.height as number;
-    const sex = typeof values.sex === 'string' ? values.sex.toUpperCase() : '';
-    const desiredVolume = typeof values.desiredVolume === 'string' ? parseFloat(values.desiredVolume) : values.desiredVolume as number;
+    const height = num(values, 'height'); // inches
+    const sex = values.sex === 'M' ? 'M' : 'F';
+    const desiredVolume = num(values, 'desiredVolume');
     
     // Calculate ideal body weight (IBW) in kg
     let ibw: number;
@@ -73,13 +58,9 @@ export const tidalVolumeConfig: CalculatorConfig = {
     
     return {
       result: tidalVolume,
-      resultUnit: 'mL',
-      interpretation: `For a ${sex === 'M' ? 'male' : 'female'} patient with a height of ${height} inches (IBW: ${ibw.toFixed(1)} kg), the recommended tidal volume is ${tidalVolume} mL at ${desiredVolume} mL/kg.`,
-      details: [
-        `Ideal Body Weight (IBW): ${ibw.toFixed(1)} kg`,
-        `Desired Tidal Volume: ${desiredVolume} mL/kg`,
-        `Calculated Tidal Volume: ${tidalVolume} mL`
-      ]
+      interpretation:
+        `Predicted body weight: ${ibw.toFixed(1)} kg (${sex === 'M' ? 'male' : 'female'}, ${(height * 2.54).toFixed(0)} cm)\n` +
+        `Tidal volume at ${desiredVolume} mL/kg: ${tidalVolume} mL`,
     };
   },
   formula: 'Tidal Volume = IBW × (6-8 mL/kg)\nwhere IBW (kg) = 50 + 2.3 × (height in inches - 60) for males\nor 45.5 + 2.3 × (height in inches - 60) for females',

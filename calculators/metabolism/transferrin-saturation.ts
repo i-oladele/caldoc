@@ -1,4 +1,6 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { IRON } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const transferrinSaturationConfig: CalculatorConfig = {
   id: 'transferrin-saturation',
@@ -8,37 +10,30 @@ export const transferrinSaturationConfig: CalculatorConfig = {
   fields: [
     {
       id: 'serumIron',
+      min: 5,
+      max: 500,
+      units: IRON,
       type: 'number',
       label: 'Serum Iron',
       placeholder: 'Enter serum iron (mcg/dL)',
-      unit: 'mcg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'tibc',
+      min: 50,
+      max: 1000,
+      units: IRON,
       type: 'number',
       label: 'Total Iron Binding Capacity',
       placeholder: 'Enter TIBC (mcg/dL)',
-      unit: 'mcg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string | number | boolean }) => {
-    const errors: { [key: string]: string } = {};
-    const iron = typeof values.serumIron === 'string' ? parseFloat(values.serumIron) : values.serumIron as number;
-    const tibc = typeof values.tibc === 'string' ? parseFloat(values.tibc) : values.tibc as number;
-    
-    if (isNaN(iron) || iron <= 0) {
-      errors['serumIron'] = 'Serum iron must be positive';
-    }
-    if (isNaN(tibc) || tibc <= 0) {
-      errors['tibc'] = 'TIBC must be positive';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string | number | boolean }) => {
-    const iron = typeof values.serumIron === 'string' ? parseFloat(values.serumIron) : values.serumIron as number;
-    const tibc = typeof values.tibc === 'string' ? parseFloat(values.tibc) : values.tibc as number;
+  validate: (values: CalculatorValues) =>
+    num(values, 'serumIron') > num(values, 'tibc') ? { serumIron: 'Serum iron cannot be higher than TIBC.' } : null,
+  calculate: (values: CalculatorValues) => {
+    const iron = num(values, 'serumIron');
+    const tibc = num(values, 'tibc');
     const saturation = (iron / tibc) * 100;
     
     let interpretation = '';

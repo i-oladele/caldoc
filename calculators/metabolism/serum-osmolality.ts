@@ -1,4 +1,6 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { BUN, GLUCOSE } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const serumOsmolalityConfig: CalculatorConfig = {
   id: 'serum-osmolality',
@@ -8,50 +10,39 @@ export const serumOsmolalityConfig: CalculatorConfig = {
   fields: [
     {
       id: 'sodium',
+      min: 100,
+      max: 200,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Sodium',
       placeholder: 'Enter sodium (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'glucose',
+      min: 10,
+      max: 2000,
+      units: GLUCOSE,
       type: 'number',
       label: 'Glucose',
       placeholder: 'Enter glucose (mg/dL)',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'bun',
+      label: 'Urea / BUN',
+      min: 1,
+      max: 300,
+      units: BUN,
       type: 'number',
-      label: 'BUN',
       placeholder: 'Enter BUN (mg/dL)',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    const sodium = parseFloat(values.sodium);
-    const glucose = parseFloat(values.glucose);
-    const bun = parseFloat(values.bun);
-    
-    if (isNaN(sodium) || sodium <= 0) {
-      errors.sodium = 'Sodium must be positive';
-    }
-    if (isNaN(glucose) || glucose <= 0) {
-      errors.glucose = 'Glucose must be positive';
-    }
-    if (isNaN(bun) || bun <= 0) {
-      errors.bun = 'BUN must be positive';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: Record<string, string | boolean>) => {
-    const sodium = parseFloat(values.sodium as string);
-    const glucose = parseFloat(values.glucose as string);
-    const bun = parseFloat(values.bun as string);
+  calculate: (values: CalculatorValues) => {
+    const sodium = num(values, 'sodium');
+    const glucose = num(values, 'glucose');
+    const bun = num(values, 'bun');
     const osmolality = 2 * sodium + (glucose / 18) + (bun / 2.8);
     
     let interpretation = '';

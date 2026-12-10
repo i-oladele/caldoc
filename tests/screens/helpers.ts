@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
+import { unitKey } from '@/calculators/form';
 import type { CalculatorConfig, CalculatorValues, InputField } from '@/calculators/types';
 import { parseIsoDate } from '@/utils/dates';
 
@@ -33,9 +34,13 @@ async function enterDate(field: InputField, iso: string) {
   fireEvent.press(screen.getByText('Done'));
 }
 
-/** Fills in a calculator form through its controls: typing, tapping options, ticking boxes, picking dates. */
+/** Fills in a calculator form through its controls: typing, tapping options and units, ticking boxes, picking dates. */
 export async function enterValues(config: CalculatorConfig, values: CalculatorValues) {
   for (const field of config.fields) {
+    const unit = values[unitKey(field.id)];
+    if (field.units && typeof unit === 'string') {
+      fireEvent.press(byTestId(`field-${field.id}-unit-${unit}`));
+    }
     const value = values[field.id];
     if (value === undefined || value === false || value === '') continue;
     switch (field.type) {

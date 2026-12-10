@@ -54,7 +54,7 @@ export const bmiPercentileConfig: CalculatorConfig = {
   id: 'bmi-percentile',
   name: 'BMI Percentile (for children)',
   description: 'BMI-for-age percentile and weight category for children and teens aged 2 to 20, using the CDC growth charts.',
-  category: 'Pediatrics',
+  category: 'pediatrics',
   fields: [
     {
       id: 'age',
@@ -77,41 +77,25 @@ export const bmiPercentileConfig: CalculatorConfig = {
     },
     {
       id: 'weight',
+      min: 5,
+      max: 300,
       type: 'number',
       label: 'Weight',
       placeholder: 'Enter weight',
       unit: 'kg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'height',
+      min: 50,
+      max: 250,
       type: 'number',
       label: 'Height',
       placeholder: 'Enter height',
       unit: 'cm',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const age = num(values.age);
-    const weight = num(values.weight);
-    const height = num(values.height);
-    const errors: Record<string, string> = {};
-
-    if (isNaN(age) || age < 2 || age > 20) {
-      errors.age = 'Age must be between 2 and 20 years';
-    }
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    if (isNaN(weight) || weight < 5 || weight > 300) {
-      errors.weight = 'Weight must be between 5 and 300 kg';
-    }
-    if (isNaN(height) || height < 50 || height > 250) {
-      errors.height = 'Height must be between 50 and 250 cm';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const age = num(values.age);
     const sex = values.sex === 'female' ? 'female' : 'male';

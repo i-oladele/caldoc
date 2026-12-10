@@ -30,6 +30,8 @@ const fields: InputField[] = NARANJO_QUESTIONS.map((q, index) => ({
   id: q.id,
   type: 'radio',
   label: `${index + 1}. ${q.text}`,
+  // Unanswered questions count as "Do not know" (0 points), and the result says how many were left blank.
+  required: false,
   options: [
     { label: `Yes (${q.yes > 0 ? '+' : ''}${q.yes})`, value: 'yes' },
     { label: `No (${q.no > 0 ? '+' : ''}${q.no})`, value: 'no' },
@@ -41,7 +43,7 @@ export const naranjoConfig: CalculatorConfig = {
   id: 'naranjo',
   name: 'Naranjo ADR Probability Scale',
   description: 'Estimates how likely it is that an adverse event was caused by a drug rather than other factors.',
-  category: 'Pharmacology',
+  category: 'pharmacology',
   fields,
   validate: () => null,
   calculate: (values: CalculatorValues) => {

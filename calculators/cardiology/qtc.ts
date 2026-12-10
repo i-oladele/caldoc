@@ -1,4 +1,5 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const qtcConfig: CalculatorConfig = {
   id: 'qtc',
@@ -8,23 +9,23 @@ export const qtcConfig: CalculatorConfig = {
   fields: [
     {
       id: 'qt',
+      min: 200,
+      max: 800,
       type: 'number',
       label: 'QT Interval',
       placeholder: 'Enter QT interval (ms)',
       unit: 'ms',
       keyboardType: 'decimal-pad',
-      min: 200,
-      max: 1000
     },
     {
       id: 'hr',
+      min: 20,
+      max: 300,
       type: 'number',
       label: 'Heart Rate',
       placeholder: 'Enter heart rate (bpm)',
       unit: 'bpm',
       keyboardType: 'decimal-pad',
-      min: 30,
-      max: 250
     },
     {
       id: 'gender',
@@ -36,24 +37,10 @@ export const qtcConfig: CalculatorConfig = {
       ]
     }
   ],
-  validate: (values) => {
-    const errors: Record<string, string> = {};
-    const qt = parseFloat(values.qt as string);
-    const hr = parseFloat(values.hr as string);
-    
-    if (isNaN(qt) || qt <= 0) {
-      errors.qt = 'QT interval must be positive';
-    }
-    if (isNaN(hr) || hr <= 0) {
-      errors.hr = 'Heart rate must be positive';
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: Record<string, string | boolean>) => {
+  calculate: (values: CalculatorValues) => {
     // Get values using the correct field IDs from the form
-    const qt = parseFloat(values.qt as string);
-    const hr = parseFloat(values.hr as string);
+    const qt = num(values, 'qt');
+    const hr = num(values, 'hr');
     const isFemale = values.gender === 'female';
     
     // Using Bazett's formula: QTc = QT / √(RR in seconds)

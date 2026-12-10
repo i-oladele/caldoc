@@ -1,16 +1,15 @@
+import { runCalculator } from '@/calculators/form';
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 
 export type RunOutcome =
   | { ok: true; result: CalculationResult }
   | { ok: false; errors: Record<string, string> | string };
 
-/** Runs a calculator the way the app does: validate first, then calculate. */
+/** Runs a calculator the way the app does: field checks, the calculator's own checks, then calculate. */
 export function run(config: CalculatorConfig, values: CalculatorValues): RunOutcome {
-  const errors = config.validate(values);
-  if (errors && (typeof errors === 'string' || Object.keys(errors).length > 0)) {
-    return { ok: false, errors };
-  }
-  return { ok: true, result: config.calculate(values) };
+  const outcome = runCalculator(config, values);
+  if (outcome.ok) return outcome;
+  return { ok: false, errors: outcome.formError ?? outcome.fieldErrors };
 }
 
 /** Runs a calculator and fails the test if validation rejects the inputs. */

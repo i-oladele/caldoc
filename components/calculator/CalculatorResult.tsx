@@ -6,6 +6,7 @@ import { calculatorColors as colors } from './theme';
 
 interface CalculatorResultProps {
   result: number;
+  headline?: string;
   interpretation: string;
   resultUnit: string;
   status?: CalculationStatus;
@@ -17,7 +18,7 @@ const STATUS_STYLES = {
   danger: { container: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }, value: '#B91C1C' },
 } as const;
 
-export function CalculatorResult({ result, interpretation, resultUnit, status }: CalculatorResultProps) {
+export function CalculatorResult({ result, headline, interpretation, resultUnit, status }: CalculatorResultProps) {
   const statusStyles = status ? STATUS_STYLES[status] : null;
   const lines = interpretation ? interpretation.split('\n') : [];
   const value = formatResult(result);
@@ -36,17 +37,12 @@ export function CalculatorResult({ result, interpretation, resultUnit, status }:
         {resultUnit ? <Text style={styles.unit}>{resultUnit}</Text> : null}
       </View>
 
-      {lines.length > 0 && (
+      {headline || lines.length > 0 ? (
         <View style={styles.interpretation}>
+          {headline ? <Text style={[styles.interpretationText, styles.headline]}>{headline}</Text> : null}
           {lines.map((line, index) =>
             line.trim() ? (
-              <Text
-                key={index}
-                style={[
-                  styles.interpretationText,
-                  line.toLowerCase().startsWith('probability of appendicitis') && styles.interpretationTextBold,
-                ]}
-              >
+              <Text key={index} style={styles.interpretationText}>
                 {line}
               </Text>
             ) : (
@@ -54,7 +50,12 @@ export function CalculatorResult({ result, interpretation, resultUnit, status }:
             ),
           )}
         </View>
-      )}
+      ) : null}
+
+      <Text testID="result-disclaimer" style={styles.disclaimer}>
+        A decision aid, not a substitute for clinical judgement. Check the inputs, and the formula and
+        references on the Info tab.
+      </Text>
     </View>
   );
 }
@@ -101,8 +102,19 @@ const styles = StyleSheet.create({
     color: '#111111',
     fontFamily: 'DMSans_400Regular',
   },
-  interpretationTextBold: {
+  headline: {
     fontFamily: 'DMSans_700Bold',
+    marginBottom: 8,
+  },
+  disclaimer: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(0, 0, 0, 0.15)',
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+    fontFamily: 'DMSans_400Regular',
   },
   spacer: {
     height: 8,

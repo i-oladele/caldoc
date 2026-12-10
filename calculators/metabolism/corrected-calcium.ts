@@ -1,4 +1,6 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { ALBUMIN, CALCIUM } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const correctedCalciumConfig: CalculatorConfig = {
   id: 'corrected-calcium',
@@ -8,46 +10,28 @@ export const correctedCalciumConfig: CalculatorConfig = {
   fields: [
     {
       id: 'totalCalcium',
+      min: 2,
+      max: 20,
+      units: CALCIUM,
       type: 'number',
       label: 'Total Calcium',
       placeholder: 'Enter total calcium (mg/dL)',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'albumin',
+      min: 0.5,
+      max: 7,
+      units: ALBUMIN,
       type: 'number',
       label: 'Albumin',
       placeholder: 'Enter albumin (g/dL)',
-      unit: 'g/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    const totalCalcium = parseFloat(values['totalCalcium']);
-    const albumin = parseFloat(values.albumin);
-    
-    if (isNaN(totalCalcium) || totalCalcium <= 0) {
-      errors.totalCalcium = 'Total calcium must be positive';
-    }
-    if (isNaN(albumin) || albumin <= 0) {
-      errors.albumin = 'Albumin must be positive';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string }) => {
-    const totalCalcium = parseFloat(values['totalCalcium']);
-    const albumin = parseFloat(values['albumin']);
-    
-    // Handle potential NaN values
-    if (isNaN(totalCalcium) || isNaN(albumin)) {
-      return {
-        result: NaN,
-        interpretation: 'Error: Invalid input values',
-        status: 'danger' as const
-      };
-    }
+  calculate: (values: CalculatorValues) => {
+    const totalCalcium = num(values, 'totalCalcium');
+    const albumin = num(values, 'albumin');
     
     const correctedCalcium = totalCalcium + 0.8 * (4 - albumin);
     
@@ -65,17 +49,16 @@ export const correctedCalciumConfig: CalculatorConfig = {
       status = 'danger';
     }
     
+    // Shown in mmol/L when calcium was entered in mmol/L (equivalent to Ca + 0.02 × (40 − albumin in g/L)).
+    const si = values.totalCalciumUnit === 'mmol/L';
     return {
-      result: correctedCalcium,
-      interpretation: `Corrected Calcium: ${correctedCalcium.toFixed(1)} mg/dL\n` +
-        `• Interpretation: ${interpretation}\n` +
-        `• Total Calcium: ${totalCalcium} mg/dL\n` +
-        `• Albumin: ${albumin} g/dL`,
+      result: si ? Math.round((correctedCalcium / 4.008) * 100) / 100 : Math.round(correctedCalcium * 10) / 10,
+      resultUnit: si ? 'mmol/L' : 'mg/dL',
+      interpretation: `${interpretation} (reference range 8.5–10.5 mg/dL, 2.12–2.62 mmol/L; use your laboratory's range)`,
       status,
-      resultUnit: 'mg/dL'
     };
   },
-  formula: 'Corrected Calcium = Total Calcium + 0.8 × (4 - Albumin)',
+  formula: 'Corrected calcium (mg/dL) = total calcium (mg/dL) + 0.8 × (4 − albumin in g/dL)\n\nIn SI units: corrected calcium (mmol/L) = total calcium (mmol/L) + 0.02 × (40 − albumin in g/L)',
   references: [
     'Payne RB, Little AJ, Williams RB, Milner JR. Interpretation of serum calcium in patients with abnormal serum proteins. Br Med J. 1973;4(5893):643-646.'
   ],

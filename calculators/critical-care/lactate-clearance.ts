@@ -1,49 +1,37 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const lactateClearanceConfig: CalculatorConfig = {
   id: 'lactate-clearance',
   name: 'Lactate Clearance',
   description: 'Measures improvement or worsening in tissue oxygenation by calculating the percentage change in lactate levels over time.',
-  category: 'Critical Care',
+  category: 'critical-care',
   resultUnit: '%',
   fields: [
     {
       id: 'initialLactate',
+      min: 0.1,
+      max: 30,
       type: 'number',
       label: 'Initial Lactate',
       placeholder: 'Enter initial lactate level',
       unit: 'mmol/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'repeatLactate',
+      min: 0,
+      max: 30,
       type: 'number',
       label: 'Repeat Lactate',
       placeholder: 'Enter repeat lactate level',
       unit: 'mmol/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: { [key: string]: string } = {};
-    
-    if (!values.initialLactate) {
-      errors.initialLactate = 'Initial lactate is required';
-    } else if (isNaN(Number(values.initialLactate)) || Number(values.initialLactate) <= 0) {
-      errors.initialLactate = 'Initial lactate must be a positive number';
-    }
-    
-    if (!values.repeatLactate) {
-      errors.repeatLactate = 'Repeat lactate is required';
-    } else if (isNaN(Number(values.repeatLactate)) || Number(values.repeatLactate) < 0) {
-      errors.repeatLactate = 'Repeat lactate must be a non-negative number';
-    }
-    
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string }) => {
-    const initial = parseFloat(values.initialLactate);
-    const repeat = parseFloat(values.repeatLactate);
+  calculate: (values: CalculatorValues) => {
+    const initial = num(values, 'initialLactate');
+    const repeat = num(values, 'repeatLactate');
     
     if (initial === 0) {
       return { 

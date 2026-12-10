@@ -1,10 +1,10 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
 
 export const apacheIIConfig: CalculatorConfig = {
   id: 'apache-ii',
   name: 'APACHE II Score',
   description: 'Predicts mortality in ICU patients based on physiological measurements.',
-  category: 'Critical Care',
+  category: 'critical-care',
   fields: [
     // Temperature (Celsius)
     {
@@ -81,7 +81,6 @@ export const apacheIIConfig: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 6.5,
       max: 8.0,
-      step: 0.01
     },
     // Serum Sodium (mEq/L)
     {
@@ -104,7 +103,6 @@ export const apacheIIConfig: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 1,
       max: 10,
-      step: 0.1
     },
     // Serum Creatinine (mg/dL)
     {
@@ -115,7 +113,6 @@ export const apacheIIConfig: CalculatorConfig = {
       unit: 'mg/dL',
       keyboardType: 'decimal-pad',
       min: 0.1,
-      step: 0.1
     },
     // Hematocrit (%)
     {
@@ -137,7 +134,6 @@ export const apacheIIConfig: CalculatorConfig = {
       unit: 'x10³/µL',
       keyboardType: 'decimal-pad',
       min: 0.1,
-      step: 0.1
     },
     // Glasgow Coma Scale
     {
@@ -177,7 +173,7 @@ export const apacheIIConfig: CalculatorConfig = {
       ]
     }
   ],
-  validate: (values: { [key: string]: string | boolean }) => {
+  validate: (values: CalculatorValues) => {
     // Check all required fields are filled
     const requiredFields = [
       'temperature', 'map', 'heartRate', 'respRate', 'oxygenationType',
@@ -217,7 +213,7 @@ export const apacheIIConfig: CalculatorConfig = {
     
     return null;
   },
-  calculate: (values: { [key: string]: string | boolean }) => {
+  calculate: (values: CalculatorValues) => {
     // Calculate APACHE II score (0-71)
     let score = 0;
     

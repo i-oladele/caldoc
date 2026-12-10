@@ -1,10 +1,11 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const p50Config: CalculatorConfig = {
   id: 'p50',
   name: 'P50 Oxygen Saturation',
   description: 'Measures hemoglobin\'s oxygen affinity.',
-  category: 'Respiratory',
+  category: 'respiratory',
   fields: [
     // Required inputs
     {
@@ -15,7 +16,6 @@ export const p50Config: CalculatorConfig = {
       unit: 'mmHg',
       keyboardType: 'decimal-pad',
       min: 0,
-      step: 0.1
     },
     {
       id: 'sao2',
@@ -26,7 +26,6 @@ export const p50Config: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 0,
       max: 100,
-      step: 0.1
     },
     // Optional inputs for enhanced calculation
     {
@@ -38,7 +37,6 @@ export const p50Config: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 6.8,
       max: 7.8,
-      step: 0.01,
       required: false
     },
     {
@@ -50,7 +48,6 @@ export const p50Config: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 30,
       max: 45,
-      step: 0.1,
       required: false
     },
     {
@@ -62,7 +59,6 @@ export const p50Config: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 10,
       max: 100,
-      step: 0.1,
       required: false
     },
     {
@@ -74,11 +70,10 @@ export const p50Config: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 5,
       max: 25,
-      step: 0.1,
       required: false
     }
   ],
-  validate: (values: { [key: string]: string | boolean | number | undefined }) => {
+  validate: (values: CalculatorValues) => {
     // Required fields
     const requiredFields = ['pao2', 'sao2'];
     for (const field of requiredFields) {
@@ -119,14 +114,14 @@ export const p50Config: CalculatorConfig = {
   },
   calculate: (values: CalculatorValues) => {
     // Parse input values
-    const pao2 = typeof values.pao2 === 'string' ? parseFloat(values.pao2) || 0 : 0;
-    const sao2 = typeof values.sao2 === 'string' ? parseFloat(values.sao2) / 100 : 0; // Convert to fraction
+    const pao2 = typeof values.pao2 === 'string' ? num(values, 'pao2') || 0 : 0;
+    const sao2 = typeof values.sao2 === 'string' ? num(values, 'sao2') / 100 : 0; // Convert to fraction
     
     // Parse optional values or use defaults
-    const ph = values.ph ? (typeof values.ph === 'string' ? parseFloat(values.ph) : 7.4) : 7.4;
-    const temp = values.temp ? (typeof values.temp === 'string' ? parseFloat(values.temp) : 37) : 37; // °C
-    const pco2 = values.pco2 ? (typeof values.pco2 === 'string' ? parseFloat(values.pco2) : 40) : 40; // mmHg
-    const dpg = values.dpg ? (typeof values.dpg === 'string' ? parseFloat(values.dpg) : 4.65) : 4.65; // μmol/g Hb (normal ~4.65)
+    const ph = values.ph ? (typeof values.ph === 'string' ? num(values, 'ph') : 7.4) : 7.4;
+    const temp = values.temp ? (typeof values.temp === 'string' ? num(values, 'temp') : 37) : 37; // °C
+    const pco2 = values.pco2 ? (typeof values.pco2 === 'string' ? num(values, 'pco2') : 40) : 40; // mmHg
+    const dpg = values.dpg ? (typeof values.dpg === 'string' ? num(values, 'dpg') : 4.65) : 4.65; // μmol/g Hb (normal ~4.65)
     
     // Calculate P50 using the Hill equation with standard parameters
     const hillCoefficient = 2.7; // Normal Hill coefficient

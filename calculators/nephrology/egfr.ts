@@ -1,8 +1,7 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CREATININE } from '@/calculators/units';
 
 const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
-
-const UMOL_PER_MG_DL = 88.4;
 
 /**
  * CKD-EPI 2021 creatinine equation (race-free), in mL/min/1.73m².
@@ -24,7 +23,7 @@ export const egfrConfig: CalculatorConfig = {
   id: 'egfr',
   name: 'Estimated GFR (eGFR, CKD-EPI 2021)',
   description: 'Estimates kidney function from serum creatinine, age and sex using the race-free CKD-EPI 2021 equation.',
-  category: 'Nephrology',
+  category: 'nephrology',
   fields: [
     {
       id: 'age',
@@ -47,51 +46,19 @@ export const egfrConfig: CalculatorConfig = {
     },
     {
       id: 'creatinine',
+      min: 0.1,
+      max: 25,
+      units: CREATININE,
       type: 'number',
       label: 'Serum Creatinine',
       placeholder: 'Enter creatinine',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
-    {
-      id: 'creatinineUnit',
-      type: 'radio',
-      label: 'Creatinine Unit',
-      options: [
-        { label: 'mg/dL', value: 'mg/dL' },
-        { label: 'µmol/L', value: 'umol/L' }
-      ]
-    }
   ],
-  validate: (values: CalculatorValues) => {
-    const age = num(values.age);
-    const creatinine = num(values.creatinine);
-    const unit = values.creatinineUnit;
-    const errors: Record<string, string> = {};
-
-    if (isNaN(age) || age < 18 || age > 120) {
-      errors.age = 'Age must be between 18 and 120 years (CKD-EPI is for adults)';
-    }
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    if (unit !== 'mg/dL' && unit !== 'umol/L') {
-      errors.creatinineUnit = 'Please select the creatinine unit';
-    }
-    if (isNaN(creatinine) || creatinine <= 0) {
-      errors.creatinine = 'Creatinine must be a positive number';
-    } else if (unit === 'mg/dL' && (creatinine < 0.1 || creatinine > 25)) {
-      errors.creatinine = 'Creatinine must be between 0.1 and 25 mg/dL. If your lab reports µmol/L, select µmol/L.';
-    } else if (unit === 'umol/L' && (creatinine < 9 || creatinine > 2200)) {
-      errors.creatinine = 'Creatinine must be between 9 and 2200 µmol/L. If your lab reports mg/dL, select mg/dL.';
-    }
-
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const age = num(values.age);
     const sex = values.sex === 'female' ? 'female' : 'male';
-    const entered = num(values.creatinine);
-    const creatinineMgDl = values.creatinineUnit === 'umol/L' ? entered / UMOL_PER_MG_DL : entered;
+    const creatinineMgDl = num(values.creatinine);
 
     const egfr = Math.round(ckdEpi2021(creatinineMgDl, age, sex));
 

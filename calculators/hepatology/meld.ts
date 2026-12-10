@@ -1,4 +1,5 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { BILIRUBIN, CREATININE } from '@/calculators/units';
 
 const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
 const hasValue = (value: CalculatorValues[string]) => value !== undefined && String(value).trim() !== '';
@@ -50,30 +51,37 @@ export const meldConfig: CalculatorConfig = {
   id: 'meld',
   name: 'MELD Score (with MELD-Na)',
   description: 'Model for End-Stage Liver Disease: estimates 3-month mortality in chronic liver disease.',
-  category: 'Hepatology',
+  category: 'hepatology',
   fields: [
     {
       id: 'bilirubin',
+      min: 0.1,
+      max: 80,
+      units: BILIRUBIN,
       type: 'number',
       label: 'Total Bilirubin',
       placeholder: 'Enter total bilirubin',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'inr',
+      min: 0.5,
+      max: 20,
       type: 'number',
       label: 'INR',
       placeholder: 'Enter INR',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'creatinine',
+      min: 0.1,
+      max: 25,
+      units: CREATININE,
+      required: false,
       type: 'number',
       label: 'Creatinine',
       placeholder: 'Enter creatinine',
-      unit: 'mg/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'onDialysis',
@@ -82,36 +90,18 @@ export const meldConfig: CalculatorConfig = {
     },
     {
       id: 'sodium',
+      min: 100,
+      max: 180,
+      required: false,
       type: 'number',
       label: 'Sodium (optional, for MELD-Na)',
       placeholder: 'Enter sodium',
       unit: 'mmol/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const bilirubin = num(values.bilirubin);
-    const inr = num(values.inr);
-    const creatinine = num(values.creatinine);
-
-    if (isNaN(bilirubin) || bilirubin <= 0 || bilirubin > 80) {
-      errors.bilirubin = 'Bilirubin must be between 0 and 80 mg/dL';
-    }
-    if (isNaN(inr) || inr <= 0 || inr > 20) {
-      errors.inr = 'INR must be between 0 and 20';
-    }
-    if (values.onDialysis !== true && (isNaN(creatinine) || creatinine <= 0 || creatinine > 25)) {
-      errors.creatinine = 'Creatinine must be between 0 and 25 mg/dL';
-    }
-    if (hasValue(values.sodium)) {
-      const sodium = num(values.sodium);
-      if (isNaN(sodium) || sodium < 100 || sodium > 180) {
-        errors.sodium = 'Sodium must be between 100 and 180 mmol/L';
-      }
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
+  validate: (values: CalculatorValues) =>
+    values.onDialysis !== true && !hasValue(values.creatinine) ? { creatinine: 'Enter a value.' } : null,
   calculate: (values: CalculatorValues) => {
     const onDialysis = values.onDialysis === true;
     const sodium = hasValue(values.sodium) ? num(values.sodium) : null;

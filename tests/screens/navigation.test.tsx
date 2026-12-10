@@ -114,13 +114,45 @@ describe('calculator screen', () => {
     expect(queryByTestId('calculator-result')).toBeNull();
   });
 
-  it('shows a message from calculators that report problems as plain text', async () => {
+  it('asks for every unanswered question', async () => {
     renderRouter('./app', { initialUrl: '/calculator/apgar' });
     await waitForCalculator();
 
     fireEvent.press(byTestId('calculate-button'));
 
-    expect(byTestId('form-error')).toHaveTextContent(/Please select a score/);
+    expect(byTestId('form-error')).toHaveTextContent('Please correct the highlighted fields.');
+    expect(screen.getAllByText('Choose an option.')).toHaveLength(5);
+  });
+
+  it('shows a cross-field message under the field it concerns', async () => {
+    renderRouter('./app', { initialUrl: '/calculator/map' });
+    await waitForCalculator();
+    await enterValues(getCalculator('map')!, { systolic: '80', diastolic: '120' });
+    fireEvent.press(byTestId('calculate-button'));
+
+    expect(visibleText()).toContain('Diastolic BP must be lower than systolic BP.');
+    expect(queryByTestId('calculator-result')).toBeNull();
+  });
+
+  it('refuses a comma that could be a thousands separator instead of reading 1,200 as 1.2', async () => {
+    renderRouter('./app', { initialUrl: '/calculator/gravity-infusion' });
+    await waitForCalculator();
+    await enterValues(getCalculator('gravity-infusion')!, { volume: '1,000', time: '8', timeUnit: 'h', dropFactor: '20' });
+    fireEvent.press(byTestId('calculate-button'));
+
+    expect(visibleText()).toContain('Write the number without a comma');
+    expect(queryByTestId('calculator-result')).toBeNull();
+    // What was typed stays as typed.
+    expect(byTestId('field-volume').props.value).toBe('1,000');
+  });
+
+  it('shows a disclaimer with every result', async () => {
+    renderRouter('./app', { initialUrl: '/calculator/bmi' });
+    await waitForCalculator();
+    await enterValues(getCalculator('bmi')!, { weight: '70', height: '175' });
+    fireEvent.press(byTestId('calculate-button'));
+
+    expect(byTestId('result-disclaimer')).toHaveTextContent(/decision aid/);
   });
 
   it('clears the result when an input changes, so a stale result is never shown', async () => {
@@ -162,5 +194,37 @@ describe('calculator screen', () => {
 
     expect(visibleText()).toContain('Inker LA');
     expect(queryByTestId('calculate-button')).toBeNull();
+  });
+});
+
+describe('units', () => {
+  it('converts a value entered in another unit, and shows the result in that unit where it has one', async () => {
+    renderRouter('./app', { initialUrl: '/calculator/corrected-calcium' });
+    await waitForCalculator();
+    await enterValues(getCalculator('corrected-calcium')!, {
+      totalCalcium: '2.0', totalCalciumUnit: 'mmol/L', albumin: '25', albuminUnit: 'g/L',
+    });
+    fireEvent.press(byTestId('calculate-button'));
+
+    expect(byTestId('calculator-result-value')).toHaveTextContent('2.3');
+    expect(byTestId('calculator-result')).toHaveTextContent(/mmol\/L/);
+  });
+
+  it('remembers a unit choice across calculators and restarts, for every value measured in the same units', async () => {
+    renderRouter('./app', { initialUrl: '/calculator/egfr' });
+    await waitForCalculator();
+    fireEvent.press(byTestId('field-creatinine-unit-umol/L'));
+    await act(async () => {});
+
+    screen.unmount();
+    renderRouter('./app', { initialUrl: '/calculator/meld' });
+    await waitForCalculator();
+    await waitFor(() =>
+      expect(byTestId('field-creatinine-unit-umol/L')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true })),
+    );
+    // Bilirubin is also reported in mg/dL or µmol/L, so it follows the same choice.
+    expect(byTestId('field-bilirubin-unit-umol/L')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    // Sodium has a single unit and is unaffected.
+    expect(queryByTestId('field-sodium-unit-umol/L')).toBeNull();
   });
 });

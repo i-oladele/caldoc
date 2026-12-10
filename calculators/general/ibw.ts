@@ -15,15 +15,17 @@ export const ibwConfig: CalculatorConfig = {
   id: 'ibw',
   name: 'Ideal Body Weight (Devine)',
   description: 'Estimates ideal body weight from height and sex, as used for drug dosing.',
-  category: 'General',
+  category: 'general',
   fields: [
     {
       id: 'height',
+      min: 120,
+      max: 250,
       type: 'number',
       label: 'Height',
       placeholder: 'Enter height',
       unit: 'cm',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'sex',
@@ -35,17 +37,6 @@ export const ibwConfig: CalculatorConfig = {
       ]
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const height = num(values.height);
-    if (isNaN(height) || height < 120 || height > 250) {
-      errors.height = 'Height must be between 120 and 250 cm';
-    }
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const height = num(values.height);
     const ibw = devineIbw(height, values.sex === 'male' ? 'male' : 'female');

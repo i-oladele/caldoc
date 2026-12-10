@@ -1,4 +1,5 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const ahiConfig: CalculatorConfig = {
   id: 'ahi',
@@ -9,58 +10,29 @@ export const ahiConfig: CalculatorConfig = {
     // Required inputs
     {
       id: 'totalEvents',
+      min: 0,
+      max: 10000,
       type: 'number',
       label: 'Total Apnea/Hypopnea Events',
       placeholder: 'Enter total number of events',
       unit: 'events',
       keyboardType: 'number-pad',
-      min: 0
     },
     {
       id: 'sleepDuration',
+      min: 0.5,
+      max: 24,
       type: 'number',
       label: 'Total Sleep Time',
       placeholder: 'Enter sleep duration (hours)',
       unit: 'hours',
       keyboardType: 'decimal-pad',
-      min: 0.1,
-      step: 0.1
     }
   ],
-  validate: (values: { [key: string]: string | boolean | number | undefined }): Record<string, string> | null => {
-    const errors: Record<string, string> = {};
-
-    // Required fields
-    if (!values.totalEvents) {
-      errors.totalEvents = 'Please enter total number of events';
-    }
-    if (!values.sleepDuration) {
-      errors.sleepDuration = 'Please enter total sleep time';
-    }
-
-    // Validate numeric ranges
-    if (values.totalEvents) {
-      const totalEvents = parseInt(values.totalEvents as string);
-      if (isNaN(totalEvents) || totalEvents < 0) {
-        errors.totalEvents = 'Total events must be a positive number';
-      }
-    }
-
-    if (values.sleepDuration) {
-      const sleepDuration = parseFloat(values.sleepDuration as string);
-      if (isNaN(sleepDuration) || sleepDuration <= 0) {
-        errors.sleepDuration = 'Sleep duration must be greater than 0';
-      } else if (sleepDuration > 24) {
-        errors.sleepDuration = 'Sleep duration seems unusually long';
-      }
-    }
-
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string | boolean | number | undefined }) => {
+  calculate: (values: CalculatorValues) => {
     // Parse input values
-    const totalEvents = parseInt(values.totalEvents as string);
-    const sleepDuration = parseFloat(values.sleepDuration as string);
+    const totalEvents = num(values, 'totalEvents');
+    const sleepDuration = num(values, 'sleepDuration');
     
     // Calculate AHI (events per hour)
     const ahi = totalEvents / sleepDuration;

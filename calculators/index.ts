@@ -1,7 +1,9 @@
 /**
- * Every calculator the app can open, keyed by id. The home and favourites lists come from
- * data/calculations.ts; tests/registry.test.ts checks that the two stay in step.
- * APACHE II (critical-care/apache-ii.ts) is left out until its scoring has been verified.
+ * Every calculator the app offers, keyed by id; the home and favourites lists are built from it.
+ * Left out until they have been checked against their primary sources:
+ * - APACHE II (critical-care/apache-ii.ts): scoring not yet verified;
+ * - P50 (respiratory/p50.ts): the published single-sample method (Lichtman 1976, Severinghaus
+ *   1979) uses venous blood standardised to pH 7.4, and its constants could not be checked.
  */
 import type { CalculatorConfig } from './types';
 
@@ -50,7 +52,6 @@ import { alveolarGasConfig } from './respiratory/alveolar-gas';
 import { bloodOxygenConfig } from './respiratory/blood-oxygen';
 import { curb65Config } from './respiratory/curb65';
 import { oxygenationIndexConfig } from './respiratory/oxygenation-index';
-import { p50Config } from './respiratory/p50';
 import { tidalVolumeConfig } from './respiratory/tidal-volume';
 import { alvaradoConfig } from './surgery/alvarado';
 
@@ -100,7 +101,6 @@ const CALCULATOR_LIST: CalculatorConfig[] = [
   bloodOxygenConfig,
   curb65Config,
   oxygenationIndexConfig,
-  p50Config,
   tidalVolumeConfig,
   alvaradoConfig,
 ];

@@ -18,13 +18,12 @@ export const wellsDvtConfig: CalculatorConfig = {
   id: 'wells-dvt',
   name: 'Wells Score for DVT',
   description: 'Estimates the clinical probability of deep-vein thrombosis to guide D-dimer testing and ultrasound.',
-  category: 'Hematology',
+  category: 'hematology',
   fields: WELLS_DVT_CRITERIA.map(c => ({
     id: c.id,
     type: 'checkbox' as const,
     label: `${c.label} (${c.points > 0 ? '+' : ''}${c.points})`
   })),
-  validate: () => null,
   calculate: (values: CalculatorValues) => {
     const score = WELLS_DVT_CRITERIA.reduce((sum, c) => (values[c.id] === true ? sum + c.points : sum), 0);
     const likely = score >= 2;

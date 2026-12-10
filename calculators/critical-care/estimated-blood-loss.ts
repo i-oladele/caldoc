@@ -1,4 +1,5 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const estimatedBloodLossConfig: CalculatorConfig = {
   id: 'estimated-blood-loss',
@@ -12,62 +13,49 @@ export const estimatedBloodLossConfig: CalculatorConfig = {
       label: 'Gender',
       options: [
         { label: 'Male', value: 'male' },
-        { label: 'Female', value: 'female' }
+        { label: 'Female', value: 'female' },
       ],
-      required: true
     },
     {
       id: 'weight',
+      min: 1,
+      max: 300,
       type: 'number',
       label: 'Weight',
       placeholder: 'Enter weight in kg',
       unit: 'kg',
       keyboardType: 'decimal-pad',
-      required: true
     },
     {
       id: 'preopHct',
+      min: 10,
+      max: 70,
       type: 'number',
       label: 'Pre-op Hct',
       placeholder: 'Enter pre-op hematocrit',
       unit: '%',
       keyboardType: 'decimal-pad',
-      required: true
     },
     {
       id: 'postopHct',
+      min: 5,
+      max: 70,
       type: 'number',
       label: 'Post-op Hct',
       placeholder: 'Enter post-op hematocrit',
       unit: '%',
       keyboardType: 'decimal-pad',
-      required: true
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const preopHct = parseFloat(values['preopHct']);
-    const postopHct = parseFloat(values['postopHct']);
-    const weight = parseFloat(values['weight']);
-    
-    if (isNaN(preopHct) || preopHct <= 0 || preopHct > 100) {
-      return 'Pre-op hematocrit must be between 0-100%';
-    }
-    if (isNaN(postopHct) || postopHct <= 0 || postopHct > 100) {
-      return 'Post-op hematocrit must be between 0-100%';
-    }
-    if (isNaN(weight) || weight <= 0) {
-      return 'Weight must be a positive number';
-    }
-    if (postopHct >= preopHct) {
-      return 'Post-op Hct must be less than pre-op Hct';
-    }
-    return null;
-  },
-  calculate: (values: { [key: string]: string }) => {
+  validate: (values: CalculatorValues) =>
+    num(values, 'postopHct') >= num(values, 'preopHct')
+      ? { postopHct: 'Post-op haematocrit must be lower than pre-op haematocrit.' }
+      : null,
+  calculate: (values: CalculatorValues) => {
     const gender = values['gender'];
-    const weight = parseFloat(values['weight']);
-    const preopHct = parseFloat(values['preopHct']) / 100; // Convert to decimal
-    const postopHct = parseFloat(values['postopHct']) / 100; // Convert to decimal
+    const weight = num(values, 'weight');
+    const preopHct = num(values, 'preopHct') / 100; // Convert to decimal
+    const postopHct = num(values, 'postopHct') / 100; // Convert to decimal
     
     // Calculate EBV based on gender
     const bloodVolumePerKg = gender === 'male' ? 70 : 65;

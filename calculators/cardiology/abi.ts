@@ -1,98 +1,62 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const abiConfig: CalculatorConfig = {
   id: 'abi',
   name: 'Ankle-Brachial Index',
   description: 'Evaluates peripheral arterial disease by comparing ankle and arm blood pressures.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     // Ankle Pressures (Right and Left)
     {
       id: 'rightAnkleSBP',
+      min: 0,
+      max: 300,
       type: 'number',
       label: 'Right Ankle SBP',
       placeholder: 'Enter right ankle SBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     {
       id: 'leftAnkleSBP',
+      min: 0,
+      max: 300,
       type: 'number',
       label: 'Left Ankle SBP',
       placeholder: 'Enter left ankle SBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     // Brachial Pressures (Right and Left)
     {
       id: 'rightArmSBP',
+      min: 50,
+      max: 300,
       type: 'number',
       label: 'Right Arm SBP',
       placeholder: 'Enter right arm SBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     {
       id: 'leftArmSBP',
+      min: 50,
+      max: 300,
       type: 'number',
       label: 'Left Arm SBP',
       placeholder: 'Enter left arm SBP (mmHg)',
       unit: 'mmHg',
       keyboardType: 'number-pad',
-      min: 0
     },
     // Symptoms (optional)
-    {
-      id: 'symptoms',
-      type: 'select',
-      label: 'Symptoms',
-      placeholder: 'Select if applicable',
-      options: [
-        { label: 'None', value: 'none' },
-        { label: 'Leg pain with exercise (claudication)', value: 'claudication' },
-        { label: 'Rest pain', value: 'restPain' },
-        { label: 'Non-healing wounds', value: 'wounds' },
-        { label: 'Other', value: 'other' }
-      ]
-    }
   ],
-  validate: (values: { [key: string]: string | boolean | number | undefined }) => {
-    const requiredFields = ['rightAnkleSBP', 'leftAnkleSBP', 'rightArmSBP', 'leftArmSBP'];
-    
-    for (const field of requiredFields) {
-      const value = values[field];
-      if (value === '' || value === undefined || value === null) {
-        return `Please fill in the ${field} field`;
-      }
-    }
-    
-    // Validate numeric ranges (realistic BP ranges)
-    const numericChecks = [
-      { field: 'rightAnkleSBP', min: 40, max: 300 },
-      { field: 'leftAnkleSBP', min: 40, max: 300 },
-      { field: 'rightArmSBP', min: 40, max: 300 },
-      { field: 'leftArmSBP', min: 40, max: 300 }
-    ];
-    
-    for (const check of numericChecks) {
-      const value = parseFloat(values[check.field] as string);
-      if (isNaN(value) || value < check.min || value > check.max) {
-        return `${check.field} must be between ${check.min} and ${check.max} mmHg`;
-      }
-    }
-    
-    return null;
-  },
-  calculate: (values: { [key: string]: string | boolean | number | undefined }) => {
+  calculate: (values: CalculatorValues) => {
     // Parse input values
-    const rightAnkle = parseFloat(values.rightAnkleSBP as string);
-    const leftAnkle = parseFloat(values.leftAnkleSBP as string);
-    const rightArm = parseFloat(values.rightArmSBP as string);
-    const leftArm = parseFloat(values.leftArmSBP as string);
-    const symptoms = values.symptoms as string;
+    const rightAnkle = num(values, 'rightAnkleSBP');
+    const leftAnkle = num(values, 'leftAnkleSBP');
+    const rightArm = num(values, 'rightArmSBP');
+    const leftArm = num(values, 'leftArmSBP');
     
     // Calculate ABI for each leg (higher arm pressure is used as denominator)
     const higherArmPressure = Math.max(rightArm, leftArm);

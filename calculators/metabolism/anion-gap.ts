@@ -1,57 +1,47 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const anionGapConfig: CalculatorConfig = {
   id: 'anion-gap',
   name: 'Anion Gap',
   description: 'Calculate the anion gap, which is used to help identify the cause of metabolic acidosis.',
-  category: 'Metabolism',
+  category: 'metabolism',
   fields: [
     {
       id: 'sodium',
+      min: 100,
+      max: 200,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Sodium',
       placeholder: 'Enter sodium (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'chloride',
+      min: 50,
+      max: 150,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Chloride',
       placeholder: 'Enter chloride (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'bicarbonate',
+      min: 1,
+      max: 60,
+      unit: 'mmol/L',
       type: 'number',
       label: 'Bicarbonate',
       placeholder: 'Enter bicarbonate (mEq/L)',
-      unit: 'mEq/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const errors: Record<string, string> = {};
-    const sodium = parseFloat(values.sodium);
-    const chloride = parseFloat(values.chloride);
-    const bicarbonate = parseFloat(values.bicarbonate);
-    
-    if (isNaN(sodium) || sodium <= 0) {
-      errors.sodium = 'Sodium must be positive';
-    }
-    if (isNaN(chloride) || chloride <= 0) {
-      errors.chloride = 'Chloride must be positive';
-    }
-    if (isNaN(bicarbonate) || bicarbonate <= 0) {
-      errors.bicarbonate = 'Bicarbonate must be positive';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
-  calculate: (values: { [key: string]: string }) => {
-    const sodium = parseFloat(values.sodium);
-    const chloride = parseFloat(values.chloride);
-    const bicarbonate = parseFloat(values.bicarbonate);
+  calculate: (values: CalculatorValues) => {
+    const sodium = num(values, 'sodium');
+    const chloride = num(values, 'chloride');
+    const bicarbonate = num(values, 'bicarbonate');
     const anionGap = sodium - (chloride + bicarbonate);
     
     let interpretation = '';

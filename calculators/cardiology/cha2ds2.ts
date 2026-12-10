@@ -1,62 +1,50 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const cha2ds2Config: CalculatorConfig = {
   id: 'cha2ds2',
   name: 'CHADS₂ Score',
   description: 'Older stroke risk score for atrial fibrillation (Gage 2001), superseded by CHA₂DS₂-VASc for anticoagulation decisions.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     {
       id: 'congestiveHF',
       type: 'checkbox',
       label: 'Congestive Heart Failure',
-      description: 'Clinical or echocardiographic evidence of heart failure'
+      hint: 'Clinical or echocardiographic evidence of heart failure'
     },
     {
       id: 'hypertension',
       type: 'checkbox',
       label: 'Hypertension',
-      description: 'History of hypertension or currently on antihypertensive medication'
+      hint: 'History of hypertension or currently on antihypertensive medication'
     },
     {
       id: 'age',
-      type: 'number',
-      label: 'Age (years)',
-      placeholder: 'Enter age',
-      min: 0,
+      min: 18,
       max: 120,
-      required: true
+      unit: 'years',
+      label: 'Age',
+      type: 'number',
+      placeholder: 'Enter age',
     },
     {
       id: 'diabetes',
       type: 'checkbox',
       label: 'Diabetes',
-      description: 'Fasting glucose >125 mg/dL or treatment with oral hypoglycemic agent and/or insulin'
+      hint: 'Fasting glucose >125 mg/dL or treatment with oral hypoglycemic agent and/or insulin'
     },
     {
       id: 'strokeTIA',
       type: 'checkbox',
       label: 'Prior Stroke/TIA/Thromboembolism',
-      description: 'History of stroke, TIA, or systemic embolism (2 points)'
+      hint: 'History of stroke, TIA, or systemic embolism (2 points)'
     }
   ],
-  validate: (values) => {
-    // Only age is required as a number input
-    if (!values.age || values.age === '') {
-      return { age: 'Age is required' };
-    }
-    
-    const age = Number(values.age);
-    if (isNaN(age) || age < 0 || age > 120) {
-      return { age: 'Please enter a valid age between 0 and 120' };
-    }
-    
-    return null;
-  },
-  calculate: (values) => {
+  calculate: (values: CalculatorValues) => {
     let score = 0;
     const riskFactors = [];
-    const age = Number(values.age);
+    const age = num(values, 'age');
     
     // C: Congestive heart failure (1 point)
     if (values.congestiveHF) {

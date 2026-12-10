@@ -1,9 +1,7 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { asEntered, HEMOGLOBIN, UREA } from '@/calculators/units';
 
 const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
-
-/** Blood urea nitrogen in mg/dL divided by this gives urea in mmol/L. */
-const BUN_MG_DL_PER_UREA_MMOL_L = 2.8;
 
 export interface GlasgowBlatchfordInputs {
   ureaMmolL: number;
@@ -51,7 +49,7 @@ export const glasgowBlatchfordConfig: CalculatorConfig = {
   id: 'glasgow-blatchford',
   name: 'Glasgow-Blatchford Score',
   description: 'Identifies upper GI bleeding patients at very low risk who may not need hospital-based intervention.',
-  category: 'Gastroenterology',
+  category: 'gastroenterology',
   fields: [
     {
       id: 'sex',
@@ -64,79 +62,53 @@ export const glasgowBlatchfordConfig: CalculatorConfig = {
     },
     {
       id: 'bloodUrea',
+      label: 'Blood urea',
+      min: 0.5,
+      max: 150,
+      units: UREA,
       type: 'number',
-      label: 'Blood Urea / BUN',
       placeholder: 'Enter value',
-      keyboardType: 'decimal-pad'
-    },
-    {
-      id: 'ureaUnit',
-      type: 'radio',
-      label: 'Urea unit',
-      options: [
-        { label: 'Urea, mmol/L', value: 'mmol/L' },
-        { label: 'BUN, mg/dL', value: 'mg/dL' }
-      ]
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'hemoglobin',
+      min: 2,
+      max: 25,
+      units: HEMOGLOBIN,
       type: 'number',
       label: 'Hemoglobin',
       placeholder: 'Enter hemoglobin',
-      unit: 'g/dL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'systolicBP',
+      min: 30,
+      max: 300,
       type: 'number',
       label: 'Systolic Blood Pressure',
       placeholder: 'Enter systolic BP',
       unit: 'mmHg',
-      keyboardType: 'number-pad'
+      keyboardType: 'number-pad',
     },
     {
       id: 'heartRate',
+      min: 20,
+      max: 300,
       type: 'number',
       label: 'Heart Rate',
       placeholder: 'Enter heart rate',
       unit: 'bpm',
-      keyboardType: 'number-pad'
+      keyboardType: 'number-pad',
     },
     { id: 'melena', type: 'checkbox', label: 'Presented with melena' },
     { id: 'syncope', type: 'checkbox', label: 'Presented with syncope' },
     { id: 'liverDisease', type: 'checkbox', label: 'Hepatic disease (known history, or clinical and laboratory evidence)' },
     { id: 'heartFailure', type: 'checkbox', label: 'Cardiac failure (known history, or clinical and echocardiographic evidence)' }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const urea = num(values.bloodUrea);
-    const hb = num(values.hemoglobin);
-    const sbp = num(values.systolicBP);
-    const hr = num(values.heartRate);
-
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    if (values.ureaUnit !== 'mmol/L' && values.ureaUnit !== 'mg/dL') {
-      errors.ureaUnit = 'Please select the urea unit';
-    }
-    if (isNaN(urea) || urea < 0 || urea > 300) {
-      errors.bloodUrea = 'Enter a valid urea or BUN value';
-    }
-    if (isNaN(hb) || hb < 2 || hb > 25) {
-      errors.hemoglobin = 'Hemoglobin must be between 2 and 25 g/dL. If your lab reports g/L, divide by 10.';
-    }
-    if (isNaN(sbp) || sbp < 30 || sbp > 300) {
-      errors.systolicBP = 'Systolic BP must be between 30 and 300 mmHg';
-    }
-    if (isNaN(hr) || hr < 20 || hr > 300) {
-      errors.heartRate = 'Heart rate must be between 20 and 300 bpm';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
-    const entered = num(values.bloodUrea);
-    const ureaMmolL = values.ureaUnit === 'mg/dL' ? entered / BUN_MG_DL_PER_UREA_MMOL_L : entered;
+    // The published BUN (mg/dL) bands are the urea bands × 2.8, so BUN is converted with exactly 2.8.
+    const urea = asEntered(values, 'bloodUrea', UREA);
+    const ureaMmolL = urea.unit === 'mg/dL' ? urea.value / 2.8 : urea.value;
 
     const score = glasgowBlatchfordScore({
       ureaMmolL,

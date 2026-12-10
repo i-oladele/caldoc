@@ -1,18 +1,22 @@
 import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { PRESSURE } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const oxygenationIndexConfig: CalculatorConfig = {
   id: 'oxygenation-index',
   name: 'Oxygenation Index (OI)',
   description: 'Assesses the severity of respiratory failure by measuring the effectiveness of oxygen transfer in the lungs, particularly useful in ARDS patients.',
-  category: 'Respiratory',
+  category: 'respiratory',
   fields: [
     {
       id: 'pao2',
+      units: PRESSURE,
+      min: 10,
+      max: 700,
       type: 'number',
       label: 'PaO₂',
       placeholder: 'Enter arterial oxygen pressure',
-      unit: 'mmHg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'fio2',
@@ -23,39 +27,23 @@ export const oxygenationIndexConfig: CalculatorConfig = {
       keyboardType: 'decimal-pad',
       min: 0.21,
       max: 1,
-      step: 0.1
     },
     {
       id: 'mean_airway_pressure',
+      min: 1,
+      max: 60,
       type: 'number',
       label: 'Mean Airway Pressure',
       placeholder: 'Enter mean airway pressure',
       unit: 'cmH₂O',
       keyboardType: 'decimal-pad',
-      min: 0
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const pao2 = typeof values.pao2 === 'string' ? parseFloat(values.pao2) : 0;
-    const fio2 = typeof values.fio2 === 'string' ? parseFloat(values.fio2) : 0;
-    const map = typeof values.mean_airway_pressure === 'string' ? parseFloat(values.mean_airway_pressure) : 0;
-    
-    if (isNaN(pao2) || pao2 <= 0) {
-      return 'PaO2 must be positive';
-    }
-    if (isNaN(fio2) || fio2 <= 0 || fio2 > 1) {
-      return 'FiO2 must be between 0 and 1';
-    }
-    if (isNaN(map) || map <= 0) {
-      return 'Mean airway pressure must be positive';
-    }
-    return null;
-  },
   calculate: (values: CalculatorValues) => {
     // Safely parse values, defaulting to 0 if not present or invalid
-    const pao2 = typeof values.pao2 === 'string' ? parseFloat(values.pao2) || 0 : 0;
-    const fio2 = typeof values.fio2 === 'string' ? parseFloat(values.fio2) || 0 : 0.21; // Default to room air
-    const map = typeof values.mean_airway_pressure === 'string' ? parseFloat(values.mean_airway_pressure) || 0 : 0;
+    const pao2 = typeof values.pao2 === 'string' ? num(values, 'pao2') || 0 : 0;
+    const fio2 = typeof values.fio2 === 'string' ? num(values, 'fio2') || 0 : 0.21; // Default to room air
+    const map = typeof values.mean_airway_pressure === 'string' ? num(values, 'mean_airway_pressure') || 0 : 0;
     
     // Oxygenation Index = (Mean Airway Pressure × FiO2 × 100) / PaO2
     const oxygenationIndex = (map * fio2 * 100) / (pao2 || 1); // Prevent division by zero

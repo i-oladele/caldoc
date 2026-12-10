@@ -1,70 +1,59 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { CHOLESTEROL, TRIGLYCERIDES } from '@/calculators/units';
+import { num } from '@/calculators/form';
 
 export const friedewaldConfig: CalculatorConfig = {
   id: 'friedewald',
   name: 'Friedewald Formula',
   description: 'Estimates LDL cholesterol level from lipid panel.',
-  category: 'Cardiology',
+  category: 'cardiology',
   fields: [
     {
       id: 'totalCholesterol',
+      min: 50,
+      max: 1000,
+      units: CHOLESTEROL,
       label: 'Total Cholesterol',
       type: 'number',
-      min: 0,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter total cholesterol (mg/dL)',
-      unit: 'mg/dL'
     },
     {
       id: 'hdl',
+      min: 5,
+      max: 200,
+      units: CHOLESTEROL,
       label: 'HDL Cholesterol',
       type: 'number',
-      min: 0,
-      step: 0.1,
-      required: true,
       placeholder: 'Enter HDL cholesterol (mg/dL)',
-      unit: 'mg/dL'
     },
     {
       id: 'triglycerides',
+      min: 10,
+      max: 5000,
+      units: TRIGLYCERIDES,
       label: 'Triglycerides',
       type: 'number',
-      min: 0,
-      step: 1,
-      required: true,
       placeholder: 'Enter triglycerides (mg/dL)',
-      unit: 'mg/dL'
     }
   ],
-  validate: (values) => {
-    const requiredFields = ['totalCholesterol', 'hdl', 'triglycerides'];
-    for (const field of requiredFields) {
-      if (values[field] === undefined || values[field] === '') {
-        return `${field} is required`;
-      } else if (isNaN(Number(values[field]))) {
-        return `${field} must be a valid number`;
-      } else if (Number(values[field]) < 0) {
-        return `${field} cannot be negative`;
-      }
+  validate: (values: CalculatorValues): Record<string, string> | null => {
+    if (num(values, 'triglycerides') > 400) {
+      return { triglycerides: 'The Friedewald formula is not valid when triglycerides are above 400 mg/dL (4.5 mmol/L).' };
     }
-    
-    if (Number(values.triglycerides) > 400) {
-      return 'Friedewald formula is not accurate for triglycerides > 400 mg/dL';
+    if (num(values, 'hdl') >= num(values, 'totalCholesterol')) {
+      return { hdl: 'HDL cholesterol must be lower than total cholesterol.' };
     }
-    
     return null;
   },
-  calculate: (values: { [key: string]: string }) => {
-    const totalChol = parseFloat(values.totalCholesterol);
-    const hdl = parseFloat(values.hdl);
-    const trigs = parseFloat(values.triglycerides);
+  calculate: (values: CalculatorValues) => {
+    const totalChol = num(values, 'totalCholesterol');
+    const hdl = num(values, 'hdl');
+    const trigs = num(values, 'triglycerides');
     
     // Calculate LDL using the Friedewald formula
     // LDL = Total Cholesterol - HDL - (Triglycerides/5)
     // Note: This formula is less accurate when triglycerides > 400 mg/dL
     const ldl = totalChol - hdl - (trigs / 5);
-    const roundedLdl = Math.round(ldl);
     
     let interpretation = '';
     let status: 'success' | 'warning' | 'danger' = 'success';
@@ -87,13 +76,11 @@ export const friedewaldConfig: CalculatorConfig = {
     }
     
     return {
-      result: parseFloat(ldl.toFixed(1)),
-      interpretation: `LDL Cholesterol: ${ldl.toFixed(1)} mg/dL - ${interpretation}`,
+      ...(values.totalCholesterolUnit === 'mmol/L'
+        ? { result: Math.round((ldl / 38.67) * 100) / 100, resultUnit: 'mmol/L' }
+        : { result: parseFloat(ldl.toFixed(1)) }),
+      interpretation: `${interpretation} (NCEP ATP III category)`,
       status,
-      resultDetails: [
-        { label: 'LDL Cholesterol', value: `${ldl.toFixed(1)} mg/dL`, status },
-        { label: 'Category', value: interpretation, status }
-      ]
     };
   },
   formula: 'LDL = Total Cholesterol - HDL - (Triglycerides/5)\n\nLDL Cholesterol Categories (mg/dL):\n- <100: Optimal (Green)\n- 100-129: Near optimal/Above optimal (Yellow)\n- 130-159: Borderline high (Yellow)\n- 160-189: High (Red)\n- ≥190: Very high (Red)',

@@ -1,10 +1,11 @@
-import { CalculatorConfig } from '@/calculators/types';
+import { CalculatorConfig, CalculatorValues } from '@/calculators/types';
+import { num } from '@/calculators/form';
 
 export const pediatricGcsConfig: CalculatorConfig = {
   id: 'pediatric-gcs',
   name: 'Pediatric Glasgow Coma Scale',
   description: 'Modified GCS adapted for children, particularly those under 2 years old.',
-  category: 'Pediatrics',
+  category: 'pediatrics',
   fields: [
     {
       id: 'eyeOpening',
@@ -47,16 +48,10 @@ export const pediatricGcsConfig: CalculatorConfig = {
       required: true
     },
   ],
-  validate: (values) => {
-    if (!values.eyeOpening) return 'Please select an Eye Opening score';
-    if (!values.verbalResponse) return 'Please select a Verbal Response score';
-    if (!values.motorResponse) return 'Please select a Motor Response score';
-    return null;
-  },
-  calculate: (values: Record<string, string | boolean>) => {
-    const eyeScore = parseInt(values.eyeOpening as string);
-    const verbalScore = parseInt(values.verbalResponse as string);
-    const motorScore = parseInt(values.motorResponse as string);
+  calculate: (values: CalculatorValues) => {
+    const eyeScore = num(values, 'eyeOpening');
+    const verbalScore = num(values, 'verbalResponse');
+    const motorScore = num(values, 'motorResponse');
     const totalScore = eyeScore + verbalScore + motorScore;
     
     let interpretation = '';

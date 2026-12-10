@@ -6,37 +6,30 @@ export const childDoseConfig: CalculatorConfig = {
   id: 'child-dose',
   name: "Pediatric Dose (Young's Rule)",
   description: "Rough age-based estimate of a child's dose from the adult dose. Prefer weight-based dosing from a paediatric formulary.",
-  category: 'Pediatrics',
+  category: 'pediatrics',
   fields: [
     {
       id: 'adultDose',
+      min: 0.001,
+      max: 20000,
       type: 'number',
       label: 'Adult Dose',
       placeholder: 'Enter adult dose',
       unit: 'mg',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'age',
+      min: 1,
+      max: 12,
+      hint: 'Young\'s rule is for children aged 1 to 12 years.',
       type: 'number',
       label: 'Age',
       placeholder: 'Age in years (1–12)',
       unit: 'years',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const adultDose = num(values.adultDose);
-    const age = num(values.age);
-    if (isNaN(adultDose) || adultDose <= 0) {
-      errors.adultDose = 'Adult dose must be a positive number';
-    }
-    if (isNaN(age) || age < 1 || age > 12) {
-      errors.age = "Young's rule applies to children aged 1 to 12 years";
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const adultDose = num(values.adultDose);
     const age = num(values.age);

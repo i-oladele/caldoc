@@ -12,23 +12,27 @@ export const hematocritConfig: CalculatorConfig = {
   id: 'hematocrit',
   name: 'Hematocrit',
   description: 'Calculates hematocrit from the red cell count and mean cell volume (MCV).',
-  category: 'Hematology',
+  category: 'hematology',
   fields: [
     {
       id: 'rbc',
+      min: 0.5,
+      max: 10,
       type: 'number',
       label: 'RBC Count',
       placeholder: 'Enter RBC count',
       unit: '×10¹²/L',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'mcv',
+      min: 40,
+      max: 150,
       type: 'number',
       label: 'MCV',
       placeholder: 'Enter MCV',
       unit: 'fL',
-      keyboardType: 'decimal-pad'
+      keyboardType: 'decimal-pad',
     },
     {
       id: 'sex',
@@ -40,21 +44,6 @@ export const hematocritConfig: CalculatorConfig = {
       ]
     }
   ],
-  validate: (values: CalculatorValues) => {
-    const errors: Record<string, string> = {};
-    const rbc = num(values.rbc);
-    const mcv = num(values.mcv);
-    if (isNaN(rbc) || rbc < 0.5 || rbc > 10) {
-      errors.rbc = 'RBC count must be between 0.5 and 10 ×10¹²/L';
-    }
-    if (isNaN(mcv) || mcv < 40 || mcv > 150) {
-      errors.mcv = 'MCV must be between 40 and 150 fL';
-    }
-    if (values.sex !== 'male' && values.sex !== 'female') {
-      errors.sex = 'Please select sex';
-    }
-    return Object.keys(errors).length > 0 ? errors : null;
-  },
   calculate: (values: CalculatorValues) => {
     const rbc = num(values.rbc);
     const mcv = num(values.mcv);
