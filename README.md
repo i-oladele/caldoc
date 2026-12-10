@@ -28,14 +28,14 @@ They include CHA₂DS₂-VASc, Framingham and Reynolds risk, corrected QT, SOFA,
 
 ## How it works
 
-Each calculator is a single configuration file in `app/calculator/config/categories/<specialty>/` that declares:
+Each calculator is a single configuration file in `calculators/<specialty>/` that declares:
 
 - its **input fields** (number, select, radio, checkbox or date), with units and ranges;
 - a **validate** function that catches missing or implausible values before calculating;
 - a **calculate** function that returns the result, an interpretation and a status (`success`, `warning` or `danger`) that sets the result's colour;
 - the **formula** and **references** it is based on.
 
-One shared form and result screen render every calculator from its configuration, so adding a calculator means adding one file. Users can switch units where it matters (for example, eGFR) and save favourites for quick access.
+One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders every calculator from its configuration, using only React Native components, so the same code runs on iOS, Android and the web. To add a calculator, add its file, register it in `calculators/index.ts` and list it in `data/calculations.ts`. Users can switch units where it matters (for example, eGFR) and save favourites for quick access.
 
 ## Tech stack
 
@@ -59,4 +59,9 @@ Then open it in Expo Go, an iOS simulator, an Android emulator or the browser.
 npm test
 ```
 
-`tests/calculators.test.ts` checks the calculators against hand-worked reference cases from the published formulas. `tests/registry.test.ts` checks that every calculator in the list can be opened: its config file exists, exports the expected name and has well-formed fields. Add a reference case whenever you add or change a calculator.
+- `tests/calculators.test.ts` checks the calculators against hand-worked reference cases from the published formulas. Add a reference case whenever you add or change a calculator.
+- `tests/registry.test.ts` checks that every listed calculator is registered and has well-formed fields.
+- `tests/form.test.ts` covers validation messages, result formatting and date handling (including due dates across time zones).
+- `tests/screens/` renders the real app through Expo Router, once as iOS and once as Android: it opens every calculator, fills it in through the form controls and checks the result on screen, and covers search, favourites, old links and error messages. Each calculator needs a sample in `tests/screens/sampleInputs.ts`.
+
+The web build is not rendered in Jest (React Native Web does not run reliably under its test renderer); check it in a browser with `npm run build`.

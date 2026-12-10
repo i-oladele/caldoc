@@ -1,11 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-
-interface Calculation {
-  id: string;
-  name: string;
-  description: string;
-}
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 interface FavoritesContextType {
   favorites: string[];
@@ -19,43 +13,49 @@ const FAVORITES_STORAGE_KEY = '@caldoc_favorites';
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
-  // Load favorites from AsyncStorage when the app starts
+  // Load saved favorites once, keeping anything toggled while the load was in flight.
   useEffect(() => {
-    const loadFavorites = async () => {
-      try {
-        const storedFavorites = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
-        if (storedFavorites) {
-          setFavorites(JSON.parse(storedFavorites));
+    let cancelled = false;
+    AsyncStorage.getItem(FAVORITES_STORAGE_KEY)
+      .then(stored => {
+        if (cancelled || !stored) return;
+        const parsed: unknown = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          const ids = parsed.filter((id): id is string => typeof id === 'string');
+          setFavorites(current => Array.from(new Set([...ids, ...current])));
         }
-      } catch (error) {
-        console.error('Error loading favorites:', error);
-      }
+      })
+      .catch(() => {
+        // Unreadable storage just means starting with no favorites.
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
     };
-
-    loadFavorites();
   }, []);
 
-  const toggleFavorite = async (id: string) => {
-    try {
-      const newFavorites = favorites.includes(id)
-        ? favorites.filter(favId => favId !== id)
-        : [...favorites, id];
-      
-      setFavorites(newFavorites);
-      await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(newFavorites));
-    } catch (error) {
-      console.error('Error saving favorite:', error);
-    }
-  };
+  // Save after every change (but not before the saved list has been read, or it would be overwritten).
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites)).catch(() => {
+      // Favorites stay in memory for this session if saving fails.
+    });
+  }, [favorites, loaded]);
 
-  const isFavorite = (id: string) => favorites.includes(id);
+  const toggleFavorite = useCallback((id: string) => {
+    setFavorites(current => (current.includes(id) ? current.filter(favId => favId !== id) : [...current, id]));
+  }, []);
 
-  return (
-    <FavoritesContext.Provider value={{ favorites, toggleFavorite, isFavorite }}>
-      {children}
-    </FavoritesContext.Provider>
+  const value = useMemo(
+    () => ({ favorites, toggleFavorite, isFavorite: (id: string) => favorites.includes(id) }),
+    [favorites, toggleFavorite],
   );
+
+  return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 
 export function useFavorites() {
@@ -64,4 +64,4 @@ export function useFavorites() {
     throw new Error('useFavorites must be used within a FavoritesProvider');
   }
   return context;
-} 
+}

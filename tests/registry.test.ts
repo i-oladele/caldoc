@@ -1,35 +1,54 @@
 /**
  * Checks that every calculator listed in the app can actually be opened and used:
- * its config file exists, exports the name the screen looks up, and has well-formed fields.
+ * it is in the registry the calculator screen reads, and its fields are well formed.
  */
 import fs from 'fs';
 import path from 'path';
 
-import type { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CALCULATORS, getCalculator } from '@/calculators';
 import { CALCULATIONS } from '@/data/calculations';
 
-const ROOT = path.join(__dirname, '..');
-const CATEGORIES_DIR = path.join(ROOT, 'app/calculator/config/categories');
+const CALCULATORS_DIR = path.join(__dirname, '..', 'calculators');
 
-/** The export name the calculator screen derives from an id, e.g. 'cha2ds2-vasc' -> 'cha2ds2VascConfig'. */
-const exportName = (id: string) => `${id.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}Config`;
-
-const loadConfig = (category: string, id: string): CalculatorConfig =>
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require(path.join(CATEGORIES_DIR, category.toLowerCase(), id))[exportName(id)];
+/** Config files that exist but are deliberately not offered in the app yet. */
+const UNLISTED = ['critical-care/apache-ii'];
 
 describe('calculator registry', () => {
-  it('has unique ids', () => {
+  it('has unique ids in the list', () => {
     const ids = CALCULATIONS.map(c => c.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  describe.each(CALCULATIONS.map(c => [`${c.category.toLowerCase()}/${c.id}`, c] as const))('%s', (_, entry) => {
-    const config = loadConfig(entry.category, entry.id);
+  it('registers exactly the calculators the lists show', () => {
+    expect(Object.keys(CALCULATORS).sort()).toEqual(CALCULATIONS.map(c => c.id).sort());
+  });
 
-    it('exports a config under the name the screen looks up', () => {
+  it('registers or deliberately leaves out every calculator file', () => {
+    const files = fs
+      .readdirSync(CALCULATORS_DIR, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .flatMap(dir =>
+        fs.readdirSync(path.join(CALCULATORS_DIR, dir.name))
+          .filter(file => file.endsWith('.ts'))
+          .map(file => `${dir.name}/${file.replace(/\.ts$/, '')}`),
+      );
+    const registeredFiles = CALCULATIONS.map(c => `${c.category.toLowerCase()}/${c.id}`);
+    expect(files.filter(file => !registeredFiles.includes(file) && !UNLISTED.includes(file))).toEqual([]);
+    expect(registeredFiles.filter(file => !files.includes(file))).toEqual([]);
+  });
+
+  it('returns nothing for unknown ids, including inherited object keys', () => {
+    expect(getCalculator('no-such-calculator')).toBeUndefined();
+    expect(getCalculator('toString')).toBeUndefined();
+    expect(getCalculator('__proto__')).toBeUndefined();
+  });
+
+  describe.each(CALCULATIONS.map(c => [c.id, c] as const))('%s', id => {
+    const config = getCalculator(id)!;
+
+    it('is registered under its own id', () => {
       expect(config).toBeDefined();
-      expect(config.id).toBe(entry.id);
+      expect(config.id).toBe(id);
     });
 
     it('has fields that each have a unique id and a type', () => {
@@ -57,24 +76,5 @@ describe('calculator registry', () => {
         expect(Number.isFinite(config.calculate({}).result)).toBe(true);
       }
     });
-  });
-});
-
-describe('calculator screen import map', () => {
-  const screenSource = fs.readFileSync(path.join(ROOT, 'app/calculator/[category]/[id].tsx'), 'utf8');
-  const keys = [...screenSource.matchAll(/'([a-z-]+\/[a-z0-9-]+)':\s*\(\)\s*=>/g)].map(m => m[1]);
-
-  it('includes every listed calculator', () => {
-    const missing = CALCULATIONS
-      .map(c => `${c.category.toLowerCase()}/${c.id}`)
-      .filter(key => !keys.includes(key));
-    expect(missing).toEqual([]);
-  });
-
-  it('only points at config files that exist', () => {
-    const requiredPaths = [...screenSource.matchAll(/require\('@\/app\/calculator\/config\/categories\/([^']+)'\)/g)].map(m => m[1]);
-    expect(requiredPaths.length).toBeGreaterThan(0);
-    const missingFiles = requiredPaths.filter(p => !fs.existsSync(path.join(CATEGORIES_DIR, `${p}.ts`)));
-    expect(missingFiles).toEqual([]);
   });
 });

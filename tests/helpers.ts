@@ -1,4 +1,4 @@
-import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 
 export type RunOutcome =
   | { ok: true; result: CalculationResult }

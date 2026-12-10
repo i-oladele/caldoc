@@ -1,0 +1,34 @@
+const { getAndroidPreset, getIOSPreset } = require('jest-expo/config');
+
+/**
+ * Two kinds of tests:
+ * - tests/*.test.ts check the calculators' logic and run once;
+ * - tests/screens/*.test.tsx render the real app through Expo Router and run twice, as iOS and as
+ *   Android, so platform-specific code (e.g. the date pickers) is exercised on each.
+ * The web build is not rendered here: react-test-renderer with React Native Web never settles under
+ * jsdom, so the web screens are checked in a real browser against `npm run build` instead.
+ */
+const shared = ({ watchPlugins, ...preset }) => ({
+  ...preset,
+  moduleNameMapper: {
+    // SVGs are React components in the app (react-native-svg-transformer); tests get a stand-in.
+    '\\.svg$': '<rootDir>/tests/mocks/svg.js',
+    ...preset.moduleNameMapper,
+  },
+  setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), '<rootDir>/tests/setup.ts'],
+});
+
+module.exports = {
+  watchPlugins: require('jest-expo/jest-preset').watchPlugins,
+  projects: [
+    {
+      ...shared(require('jest-expo/jest-preset')),
+      displayName: 'logic',
+      testMatch: ['<rootDir>/tests/*.test.ts'],
+    },
+    ...[getIOSPreset(), getAndroidPreset()].map(preset => ({
+      ...shared(preset),
+      testMatch: ['<rootDir>/tests/screens/**/*.test.tsx'],
+    })),
+  ],
+};

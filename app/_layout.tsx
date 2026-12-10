@@ -1,33 +1,35 @@
-import { FavoritesProvider } from '@/context/FavoritesContext';
 import {
   DMSans_400Regular,
   DMSans_500Medium,
   DMSans_600SemiBold,
   DMSans_700Bold,
-  useFonts
+  useFonts,
 } from '@expo-google-fonts/dm-sans';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Logo from '@/assets/svg/logo.svg';
+import { FavoritesProvider } from '@/context/FavoritesContext';
 
-// Keep the splash screen visible while we fetch resources
+// Opening a calculator link directly still puts the home tabs underneath, so Back works.
+export const unstable_settings = {
+  initialRouteName: '(tabs)',
+};
+
+// Keep the splash screen visible while the fonts load.
 SplashScreen.preventAutoHideAsync();
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  text: {
-    fontFamily: 'DMSans_400Regular',
-  },
-});
+function HeaderBrand() {
+  return (
+    <View style={styles.brand}>
+      <Logo width={26} height={26} />
+      <Text style={styles.brandText}>Caldoc</Text>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -39,30 +41,50 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
-      // Hide the native splash screen once fonts are loaded
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
 
-  // Don't render anything until fonts are loaded
   if (!fontsLoaded && !fontError) {
     return null;
   }
 
   return (
     <FavoritesProvider>
-      <View style={styles.container}>
-        <StatusBar style="dark" />
-        <View style={styles.contentContainer}>
-          <Stack screenOptions={{ 
-            headerShown: false,
-            animation: 'slide_from_right',
-          }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="(calculator)" options={{ headerShown: false }} />
-          </Stack>
-        </View>
-      </View>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          contentStyle: { backgroundColor: '#FFFFFF' },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="calculator/[id]"
+          options={{
+            headerShown: true,
+            headerTitle: () => <HeaderBrand />,
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: '#3D50B5',
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: '#FFFFFF' },
+          }}
+        />
+      </Stack>
     </FavoritesProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandText: {
+    fontSize: 18,
+    color: '#111111',
+    fontFamily: 'DMSans_600SemiBold',
+  },
+});
