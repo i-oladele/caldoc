@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
 
 import { selectedUnit, unitKey } from '@/calculators/form';
@@ -18,8 +18,11 @@ interface CalculatorFormProps {
   onSubmit: () => void;
   onReset: () => void;
   /** Receives each field's container so the screen can scroll to it (e.g. the first error). */
-  fieldRef?: (fieldId: string, view: View | null) => void;
+  fieldRef?: (fieldId: string, view: ViewRef | null) => void;
 }
+
+/** A mounted View, as a ref receives it. */
+export type ViewRef = ComponentRef<typeof View>;
 
 type FieldProps = {
   field: InputField;

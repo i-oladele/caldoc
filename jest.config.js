@@ -8,7 +8,9 @@ const { getAndroidPreset, getIOSPreset } = require('jest-expo/config');
  * The web build is not rendered here: react-test-renderer with React Native Web never settles under
  * jsdom, so the web screens are checked in a real browser against `npm run build` instead.
  */
-const shared = ({ watchPlugins, ...preset }) => ({
+// watchPlugins and passWithNoTests are only accepted at the top level, not per project.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const shared = ({ watchPlugins, passWithNoTests, ...preset }) => ({
   ...preset,
   moduleNameMapper: {
     // SVGs are React components in the app (react-native-svg-transformer); tests get a stand-in.

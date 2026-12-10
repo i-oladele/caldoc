@@ -18,14 +18,14 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }: { color: string }) => <Home width={24} height={24} color={color} />,
+          tabBarIcon: ({ color }) => <Home width={24} height={24} color={color} />,
         }}
       />
       <Tabs.Screen
         name="favorites"
         options={{
           title: 'Favorites',
-          tabBarIcon: ({ color }: { color: string }) => <BookmarkFilled width={24} height={24} color={color} />,
+          tabBarIcon: ({ color }) => <BookmarkFilled width={24} height={24} color={color} />,
         }}
       />
     </Tabs>

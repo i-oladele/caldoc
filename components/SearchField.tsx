@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import Search from '@/assets/svg/Search.svg';
@@ -10,7 +10,7 @@ interface SearchFieldProps {
 }
 
 export function SearchField({ value, onChangeText, placeholder = 'Search calculators' }: SearchFieldProps) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
   return (

@@ -31,16 +31,16 @@ async function enterDate(field: InputField, iso: string) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { mockAndroidDialogDateChange } = require('@react-native-community/datetimepicker/jest');
     mockAndroidDialogDateChange(pickerDate(iso));
-    fireEvent.press(byTestId(testID));
+    await fireEvent.press(byTestId(testID));
     // The dialog resolves asynchronously.
     await act(async () => {});
     return;
   }
-  fireEvent.press(byTestId(testID));
-  fireEvent(byTestId(`${testID}-picker`), 'change', {
+  await fireEvent.press(byTestId(testID));
+  await fireEvent(byTestId(`${testID}-picker`), 'change', {
     nativeEvent: { timestamp: pickerDate(iso).getTime(), utcOffset: 0 },
   });
-  fireEvent.press(screen.getByText('Done'));
+  await fireEvent.press(screen.getByText('Done'));
 }
 
 /** Fills in a calculator form through its controls: typing, tapping options and units, ticking boxes, picking dates. */
@@ -48,23 +48,23 @@ export async function enterValues(config: CalculatorConfig, values: CalculatorVa
   for (const field of config.fields) {
     const unit = values[unitKey(field.id)];
     if (field.units && typeof unit === 'string') {
-      fireEvent.press(byTestId(`field-${field.id}-unit-${unit}`));
+      await fireEvent.press(byTestId(`field-${field.id}-unit-${unit}`));
     }
     const value = values[field.id];
     if (value === undefined || value === false || value === '') continue;
     switch (field.type) {
       case 'select':
       case 'radio':
-        fireEvent.press(byTestId(`field-${field.id}-${value}`));
+        await fireEvent.press(byTestId(`field-${field.id}-${value}`));
         break;
       case 'checkbox':
-        fireEvent.press(byTestId(`field-${field.id}`));
+        await fireEvent.press(byTestId(`field-${field.id}`));
         break;
       case 'date':
         await enterDate(field, String(value));
         break;
       default:
-        fireEvent.changeText(byTestId(`field-${field.id}`), String(value));
+        await fireEvent.changeText(byTestId(`field-${field.id}`), String(value));
     }
   }
 }

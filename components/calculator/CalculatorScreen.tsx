@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,21 +8,22 @@ import { formatResult, initialValues, runCalculator, unitKey, unitSetKey, withUn
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { useUnitPreferences } from '@/context/UnitPreferencesContext';
-import { CalculatorForm } from './CalculatorForm';
+import { CalculatorForm, type ViewRef } from './CalculatorForm';
 import { CalculatorResult } from './CalculatorResult';
 import { calculatorColors as colors } from './theme';
 
 type Tab = 'calculator' | 'info';
 
+type ScrollViewRef = ComponentRef<typeof ScrollView>;
 /** ScrollView has getInnerViewRef on iOS, Android and the web, but React Native's typings omit it. */
-type ScrollViewWithInnerRef = ScrollView & { getInnerViewRef(): View | null };
+type ScrollViewWithInnerRef = ScrollViewRef & { getInnerViewRef(): ViewRef | null };
 
 /** One calculator: its inputs and result on one tab, its formula and references on the other. */
 export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
-  const fieldViews = useRef(new Map<string, View>());
-  const resultView = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewRef>(null);
+  const fieldViews = useRef(new Map<string, ViewRef>());
+  const resultView = useRef<ViewRef>(null);
 
   // Stable so the header is set once, not on every keystroke (a new object here makes the whole
   // navigator re-render each time the form changes).
@@ -42,7 +43,7 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
   const [result, setResult] = useState<CalculationResult | null>(null);
 
   /** Scrolls so the given view sits near the top of the screen. */
-  const scrollTo = useCallback((view: View | null | undefined) => {
+  const scrollTo = useCallback((view: ViewRef | null | undefined) => {
     const content = (scrollRef.current as ScrollViewWithInnerRef | null)?.getInnerViewRef();
     if (!view || !content) return;
     try {
@@ -106,7 +107,7 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
     setResult(null);
   };
 
-  const registerField = useCallback((fieldId: string, view: View | null) => {
+  const registerField = useCallback((fieldId: string, view: ViewRef | null) => {
     if (view) fieldViews.current.set(fieldId, view);
     else fieldViews.current.delete(fieldId);
   }, []);

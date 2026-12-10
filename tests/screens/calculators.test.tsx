@@ -28,12 +28,12 @@ describe.each(CALCULATIONS.map(c => c.id))('%s', id => {
       throw new Error(`Sample inputs for ${id} fail validation: ${JSON.stringify(expected)}`);
     }
 
-    renderRouter('./app', { initialUrl: `/calculator/${id}` });
+    await renderRouter('./app', { initialUrl: `/calculator/${id}` });
     await waitForCalculator();
     expect(byTestId('calculator-title')).toHaveTextContent(config.name);
 
     await enterValues(config, values);
-    fireEvent.press(byTestId('calculate-button'));
+    await fireEvent.press(byTestId('calculate-button'));
 
     expect(queryByTestId('form-error')).toBeNull();
     expect(byTestId('calculator-result-value')).toHaveTextContent(formatResult(expected.result.result));
