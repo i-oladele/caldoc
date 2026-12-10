@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, TextStyle, View } fro
 
 import { selectedUnit, unitKey } from '@/calculators/form';
 import type { CalculatorValues, InputField, UnitOption } from '@/calculators/types';
+import { CheckIcon } from '@/components/icons';
 import { DateField } from './DateField';
 import { calculatorColors as colors } from './theme';
 
@@ -178,7 +179,7 @@ function CheckboxField({ field, value, error, onChange }: FieldProps) {
         ]}
       >
         <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-          {checked ? <Text style={styles.checkmark}>✓</Text> : null}
+          {checked ? <CheckIcon size={14} color="#FFFFFF" weight="bold" /> : null}
         </View>
         <View style={styles.checkboxText}>
           <Text style={styles.checkboxLabel}>{field.label}</Text>
@@ -481,12 +482,6 @@ const styles = StyleSheet.create({
   checkboxChecked: {
     borderColor: colors.primary,
     backgroundColor: colors.primary,
-  },
-  checkmark: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    lineHeight: 16,
-    fontFamily: 'DMSans_700Bold',
   },
   checkboxText: {
     flex: 1,

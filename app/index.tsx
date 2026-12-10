@@ -7,12 +7,12 @@ import { getCalculator } from '@/calculators';
 import type { Category } from '@/calculators/types';
 import { CalculatorChip, CalculatorList } from '@/components/CalculatorList';
 import { SearchField } from '@/components/SearchField';
-import { useIsWide } from '@/components/shell/nav';
 import { SpecialtyFilter } from '@/components/SpecialtyFilter';
 import { SectionTitle } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
+import { useNewSearch } from '@/context/NewSearchContext';
 import { useRecents } from '@/context/RecentsContext';
 import { type Calculation, CALCULATIONS, categoryName } from '@/data/calculations';
 import { POPULAR, searchCalculations } from '@/utils/search';
@@ -77,8 +77,13 @@ function Shortcuts() {
 }
 
 export default function HomeScreen() {
+  // "New search" in the sidebar starts the search afresh (a new key clears it) and focuses it.
+  const { searchId } = useNewSearch();
+  return <HomeSearch key={searchId} autoFocus={searchId > 0} />;
+}
+
+function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
   const { height } = useWindowDimensions();
-  const wide = useIsWide();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState<Category | null>(null);
   const searching = query.trim() !== '' || specialty !== null;
@@ -118,11 +123,10 @@ export default function HomeScreen() {
         </View>
 
         <SearchField
-          large
           value={query}
           onChangeText={setQuery}
           onSubmit={openTopResult}
-          placeholder={wide ? 'Search by name, condition or specialty' : 'Search calculators'}
+          autoFocus={autoFocus}
         />
         <SpecialtyFilter selected={specialty} onSelect={setSpecialty} />
 

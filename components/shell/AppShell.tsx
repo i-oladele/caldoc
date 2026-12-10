@@ -1,62 +1,113 @@
-import { usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CaretLeftIcon, ListIcon } from '@/components/icons';
 import { colors } from '@/constants/colors';
 import { MenuDrawer } from './MenuDrawer';
 import { useIsWide } from './nav';
 import { Sidebar } from './Sidebar';
-import { TopBar } from './TopBar';
+
+/** Phones: a menu button, and a back button on inner pages. No bar, so the page keeps the space. */
+function PhoneControls({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  // With no history, e.g. after opening a link straight to a calculator, Back goes home.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  return (
+    <View style={[styles.controls, { paddingTop: insets.top + 6 }]}>
+      <Pressable
+        testID="menu-button"
+        accessibilityRole="button"
+        accessibilityLabel="Menu"
+        onPress={onOpenMenu}
+        hitSlop={6}
+        style={styles.controlButton}
+      >
+        <ListIcon size={26} color={colors.text} />
+      </Pressable>
+      {pathname !== '/' ? (
+        <Pressable
+          testID="back-button"
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          hitSlop={6}
+          style={styles.controlButton}
+        >
+          <CaretLeftIcon size={24} color={colors.primary} weight="bold" />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 
 /**
- * Every screen's frame: the menu bar on top; on wide screens a sidebar for browsing on the left;
- * on phones the same links in a menu opened from the menu bar.
+ * Every screen's frame. Wide screens: the sidebar on the left (logo, favourites, recent, and links
+ * to Feedback, About and the account) and the page beside it. Phones: the page, with the sidebar
+ * opened from a menu button.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const wide = useIsWide();
+  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   // The page the menu was opened on: it closes by itself on any navigation, including Back.
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
-  const menuOpen = menuOpenOn === pathname;
 
-  return (
-    <View style={styles.app}>
-      <TopBar onOpenMenu={() => setMenuOpenOn(pathname)} />
-      <View style={styles.body}>
-        {wide ? (
-          <View testID="sidebar" style={styles.sidebar}>
-            <ScrollView contentContainerStyle={styles.sidebarContent}>
-              <Sidebar />
-            </ScrollView>
-          </View>
-        ) : null}
+  if (wide) {
+    return (
+      <View style={styles.wide}>
+        <View testID="sidebar" style={[styles.sidebar, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <Sidebar />
+        </View>
         <View style={styles.main}>{children}</View>
       </View>
-      {!wide ? <MenuDrawer visible={menuOpen} onClose={() => setMenuOpenOn(null)} /> : null}
+    );
+  }
+
+  return (
+    <View style={styles.narrow}>
+      <PhoneControls onOpenMenu={() => setMenuOpenOn(pathname)} />
+      <View style={styles.main}>{children}</View>
+      <MenuDrawer visible={menuOpenOn === pathname} onClose={() => setMenuOpenOn(null)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  app: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  body: {
+  wide: {
     flex: 1,
     flexDirection: 'row',
-  },
-  sidebar: {
-    width: 260,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: colors.divider,
     backgroundColor: colors.surface,
   },
-  sidebarContent: {
-    paddingVertical: 20,
-    paddingHorizontal: 12,
+  narrow: {
+    flex: 1,
+    backgroundColor: colors.surface,
+  },
+  sidebar: {
+    width: 272,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: colors.divider,
+    backgroundColor: '#FBFBFC',
   },
   main: {
     flex: 1,
+  },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingBottom: 2,
+    backgroundColor: colors.surface,
+  },
+  controlButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

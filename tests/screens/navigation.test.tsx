@@ -77,31 +77,106 @@ describe('home', () => {
   it('remembers recently opened calculators', async () => {
     await renderRouter('./app', { initialUrl: '/calculator/sofa' });
     await waitForCalculator();
+    await fireEvent.press(byTestId('menu-button'));
     await fireEvent.press(byTestId('home-link'));
     await waitForHome();
     expect(byTestId('home-recent-sofa')).toBeTruthy();
   });
 });
 
-describe('menu', () => {
-  it('opens from the menu bar and goes to a specialty, then closes', async () => {
+describe('sidebar (the menu on phones)', () => {
+  it('has the logo, New search, favourites, recent, Feedback, About and Sign in, and nothing else', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.press(byTestId('menu-button'));
+
+    for (const id of ['home-link', 'nav-new-search', 'sidebar-favorites', 'sidebar-recent', 'nav-feedback', 'nav-about', 'nav-account']) {
+      expect(byTestId(id)).toBeTruthy();
+    }
+    expect(byTestId('nav-account')).toHaveProp('accessibilityLabel', 'Sign in');
+    expect(visibleText()).not.toContain('Specialties');
+    expect(queryByTestId('nav-browse')).toBeNull();
+    expect(queryByTestId('nav-favorites')).toBeNull();
+  });
+
+  it('opens a page and closes', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('nav-feedback'));
+    await waitFor(() => expect(app.getPathname()).toBe('/feedback'));
+    expect(queryByTestId('menu-drawer')).toBeNull();
+  });
+
+  it('starts a new, empty search from any page', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.changeText(byTestId('search-input'), 'meld');
+    await fireEvent.press(byTestId('calculator-link-meld'));
+    await waitForCalculator();
+
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('nav-new-search'));
+    await waitForHome();
+    expect(app.getPathname()).toBe('/');
+    expect(byTestId('search-input').props.value).toBe('');
+    expect(queryByTestId('search-results')).toBeNull();
+  });
+
+  it('clears the search when already on the home screen', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.changeText(byTestId('search-input'), 'sofa');
+    expect(byTestId('search-results')).toBeTruthy();
+
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('nav-new-search'));
+    await waitFor(() => expect(byTestId('search-input').props.value).toBe(''));
+    expect(queryByTestId('search-results')).toBeNull();
+  });
+});
+
+describe('browsing', () => {
+  it('goes from Home to Browse, and from there to a specialty', async () => {
     const app = await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
 
-    await fireEvent.press(byTestId('menu-button'));
-    await fireEvent.press(byTestId('sidebar-specialty-hepatology'));
+    await fireEvent.press(byTestId('browse-all-link'));
+    await waitFor(() => expect(byTestId('browse-heading-hepatology')).toBeTruthy());
+
+    await fireEvent.press(byTestId('browse-heading-hepatology'));
     await waitFor(() => expect(byTestId('specialty-page-hepatology')).toBeTruthy());
     expect(app.getPathname()).toBe('/browse/hepatology');
     expect(queryByTestId('calculator-link-meld')).not.toBeNull();
     expect(queryByTestId('calculator-link-bmi')).toBeNull();
+  });
+
+  it('shows hints when there are no favourites or recent calculators yet', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.press(byTestId('menu-button'));
+
+    expect(byTestId('sidebar-favorites-empty')).toBeTruthy();
+    expect(byTestId('sidebar-recent-empty')).toBeTruthy();
+  });
+
+  it('lists favourites and recent calculators, and opens them', async () => {
+    await AsyncStorage.setItem('@caldoc_favorites', JSON.stringify(['meld']));
+    const app = await renderRouter('./app', { initialUrl: '/calculator/sofa' });
+    await waitForCalculator();
+
+    await fireEvent.press(byTestId('menu-button'));
+    expect(byTestId('sidebar-favorite-meld')).toBeTruthy();
+    expect(byTestId('sidebar-recent-sofa')).toBeTruthy();
+    expect(byTestId('sidebar-favorites')).toHaveTextContent(/Favourites\s*1/);
+
+    await fireEvent.press(byTestId('sidebar-favorite-meld'));
+    await waitFor(() => expect(app.getPathname()).toBe('/calculator/meld'));
     expect(queryByTestId('menu-drawer')).toBeNull();
   });
 
   it('lists every calculator by specialty on the Browse page', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
-    await waitForHome();
-    await fireEvent.press(byTestId('menu-button'));
-    await fireEvent.press(byTestId('nav-browse'));
+    await renderRouter('./app', { initialUrl: '/browse' });
     await waitFor(() => expect(byTestId('browse-section-cardiology')).toBeTruthy());
     expect(queryByTestId('calculator-link-alvarado')).not.toBeNull();
   });

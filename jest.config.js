@@ -20,6 +20,10 @@ const shared = ({ watchPlugins, passWithNoTests, ...preset }) => ({
     '^@/(.*)$': '<rootDir>/$1',
   },
   setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), '<rootDir>/tests/setup.ts'],
+  // Phosphor's icons ship as TypeScript source, so Jest has to compile them like the app's own code.
+  transformIgnorePatterns: preset.transformIgnorePatterns.map(pattern =>
+    pattern.replace('/node_modules/(?!(', '/node_modules/(?!(phosphor-react-native|'),
+  ),
 });
 
 module.exports = {

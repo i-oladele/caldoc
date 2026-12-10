@@ -41,7 +41,7 @@ One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders eve
 
 ## Finding calculators
 
-The home screen is a search: nothing is listed until you type or pick a specialty. Search matches names, conditions and everyday words ("kidney", "sepsis", "atrial fibrillation"), puts the best matches first, and Enter opens the top one. Before searching, the home screen offers your specialty (if you have an account), favourites, recently used and commonly used calculators. A menu bar sits on every page; on wide screens a sidebar lists specialties, favourites and recent calculators, and on phones the same links are in the menu.
+The home screen is a search: nothing is listed until you type or pick a specialty. Search matches names, conditions and everyday words ("kidney", "sepsis", "atrial fibrillation"), puts the best matches first, and Enter opens the top one. Before searching, the home screen offers your specialty (if you have an account), favourites, recently used and commonly used calculators. There is no top bar: a sidebar on the left holds the logo, a New search button, the user's favourite and recent calculators, and links to Feedback, About and the account. It is always shown on wide screens; on phones it opens from a menu button. Icons are from Phosphor (`components/icons.ts`).
 
 ## Accounts and feedback
 

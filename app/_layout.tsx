@@ -16,6 +16,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { colors } from '@/constants/colors';
 import { AuthProvider } from '@/context/AuthContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
+import { NewSearchProvider } from '@/context/NewSearchContext';
 import { RecentsProvider } from '@/context/RecentsContext';
 import { UnitPreferencesProvider } from '@/context/UnitPreferencesContext';
 
@@ -50,20 +51,22 @@ export default function RootLayout() {
       <FavoritesProvider>
         <UnitPreferencesProvider>
           <RecentsProvider>
-            <AccountSync />
-            <StatusBar style="dark" />
-            <DisclaimerGate>
-              <AppShell>
-                {/* The menu bar replaces the navigation header on every screen. */}
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    animation: 'slide_from_right',
-                    contentStyle: { backgroundColor: colors.surface },
-                  }}
-                />
-              </AppShell>
-            </DisclaimerGate>
+            <NewSearchProvider>
+              <AccountSync />
+              <StatusBar style="dark" />
+              <DisclaimerGate>
+                <AppShell>
+                  {/* The sidebar replaces the navigation header on every screen. */}
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      animation: 'slide_from_right',
+                      contentStyle: { backgroundColor: colors.surface },
+                    }}
+                  />
+                </AppShell>
+              </DisclaimerGate>
+            </NewSearchProvider>
           </RecentsProvider>
         </UnitPreferencesProvider>
       </FavoritesProvider>

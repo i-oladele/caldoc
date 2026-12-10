@@ -16,7 +16,7 @@ export default function BrowseScreen() {
       </Head>
       {SPECIALTIES.map(specialty => (
         <View key={specialty} testID={`browse-section-${specialty}`} style={styles.section}>
-          <Link href={`/browse/${specialty}`} style={styles.heading}>
+          <Link href={`/browse/${specialty}`} testID={`browse-heading-${specialty}`} style={styles.heading}>
             <SectionTitle>{categoryName(specialty)}</SectionTitle>
           </Link>
           <CalculatorList

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import Bookmark from '@/assets/svg/Bookmark.svg';
-import BookmarkFilled from '@/assets/svg/Bookmark_filled.svg';
+import { BookmarkSimpleIcon } from '@/components/icons';
+import { colors } from '@/constants/colors';
 import { useFavorites } from '@/context/FavoritesContext';
 
 interface FavoriteButtonProps {
@@ -9,7 +9,7 @@ interface FavoriteButtonProps {
   name: string;
 }
 
-/** Bookmark toggle used in the calculator lists and the calculator screen header. */
+/** Bookmark toggle used in the calculator lists and on the calculator screen. */
 export function FavoriteButton({ id, name }: FavoriteButtonProps) {
   const { toggleFavorite, isFavorite } = useFavorites();
   const saved = isFavorite(id);
@@ -24,11 +24,7 @@ export function FavoriteButton({ id, name }: FavoriteButtonProps) {
       hitSlop={8}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      {saved ? (
-        <BookmarkFilled width={24} height={24} color="#3D50B5" />
-      ) : (
-        <Bookmark width={24} height={24} color="#3D50B5" />
-      )}
+      <BookmarkSimpleIcon size={24} color={colors.primary} weight={saved ? 'fill' : 'regular'} />
     </Pressable>
   );
 }

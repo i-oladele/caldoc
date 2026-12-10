@@ -61,6 +61,7 @@ describe('accounts', () => {
     await signUpThroughForm();
 
     expect(byTestId('account-signed-in')).toHaveTextContent(/ada@example.com/);
+    await fireEvent.press(byTestId('menu-button'));
     expect(byTestId('nav-account')).toHaveProp('accessibilityLabel', 'Account: Ada Lovelace');
   });
 
@@ -97,6 +98,7 @@ describe('accounts', () => {
     await openAccount();
     await signUpThroughForm({ specialty: 'nephrology' });
 
+    await fireEvent.press(byTestId('menu-button'));
     await fireEvent.press(byTestId('home-link'));
     await waitFor(() => expect(byTestId('your-specialty-section')).toBeTruthy());
     expect(byTestId('your-specialty-egfr')).toBeTruthy();
@@ -108,7 +110,9 @@ describe('accounts', () => {
 
     await fireEvent.changeText(byTestId('account-name'), 'Ada King');
     await fireEvent.press(byTestId('account-save'));
-    await waitFor(() => expect(byTestId('nav-account')).toHaveProp('accessibilityLabel', 'Account: Ada King'));
+    await waitFor(() => expect(byTestId('account-save')).toHaveTextContent('Saved'));
+    await fireEvent.press(byTestId('menu-button'));
+    expect(byTestId('nav-account')).toHaveProp('accessibilityLabel', 'Account: Ada King');
     expect((await localBackend.currentUser())?.profile.name).toBe('Ada King');
   });
 

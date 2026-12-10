@@ -1,7 +1,7 @@
-import { type ComponentRef, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, type TextStyle } from 'react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, TextInput, type TextStyle } from 'react-native';
 
-import Search from '@/assets/svg/Search.svg';
+import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { colors } from '@/constants/colors';
 
 const WEB_NO_OUTLINE = { outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle;
@@ -12,33 +12,38 @@ interface SearchFieldProps {
   placeholder?: string;
   /** Called when the user presses Enter (or Search on a phone keyboard). */
   onSubmit?: () => void;
-  /** The prominent version used on the home screen. */
-  large?: boolean;
   autoFocus?: boolean;
 }
 
+/** A grey search box with the magnifying glass on the right, and a clear button once there is text. */
 export function SearchField({
   value,
   onChangeText,
   placeholder = 'Search calculators',
   onSubmit,
-  large = false,
   autoFocus = false,
 }: SearchFieldProps) {
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
+  // Browsers ignore autofocus after the page has loaded, so focus the field directly (after the
+  // tap that brought the user here has finished).
+  useEffect(() => {
+    if (!autoFocus) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, [autoFocus]);
+
   return (
     <Pressable
       onPress={() => inputRef.current?.focus()}
       accessible={false}
-      style={[styles.container, large && styles.containerLarge, focused && styles.containerFocused]}
+      style={[styles.container, focused && styles.containerFocused]}
     >
-      <Search width={large ? 24 : 22} height={large ? 24 : 22} stroke={focused ? colors.primary : '#7C7C7C'} />
       <TextInput
         ref={inputRef}
         testID="search-input"
-        style={[styles.input, large && styles.inputLarge, Platform.OS === 'web' && WEB_NO_OUTLINE]}
+        style={[styles.input, Platform.OS === 'web' && WEB_NO_OUTLINE]}
         placeholder={placeholder}
         accessibilityLabel={placeholder}
         accessibilityRole="search"
@@ -50,7 +55,6 @@ export function SearchField({
         onBlur={() => setFocused(false)}
         autoCorrect={false}
         autoCapitalize="none"
-        autoFocus={autoFocus}
         returnKeyType="search"
       />
       {value ? (
@@ -62,11 +66,12 @@ export function SearchField({
             onChangeText('');
             inputRef.current?.focus();
           }}
-          hitSlop={8}
-          style={styles.clear}
+          hitSlop={10}
         >
-          <Text style={styles.clearText}>×</Text>
+          <XIcon size={18} color="#7C7C7C" />
         </Pressable>
+      ) : !focused ? (
+        <MagnifyingGlassIcon size={22} color="#7C7C7C" />
       ) : null}
     </Pressable>
   );
@@ -76,26 +81,13 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
     backgroundColor: colors.subtle,
     marginVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 10,
+    borderRadius: 8,
     height: 50,
     borderWidth: 1,
     borderColor: 'transparent',
-  },
-  containerLarge: {
-    height: 60,
-    borderRadius: 30,
-    paddingHorizontal: 22,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
   },
   containerFocused: {
     backgroundColor: colors.surface,
@@ -107,21 +99,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
     fontFamily: 'DMSans_400Regular',
-  },
-  inputLarge: {
-    fontSize: 18,
-  },
-  clear: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.subtle,
-  },
-  clearText: {
-    fontSize: 20,
-    lineHeight: 22,
-    color: colors.textSecondary,
   },
 });
