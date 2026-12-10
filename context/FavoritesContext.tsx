@@ -5,6 +5,10 @@ interface FavoritesContextType {
   favorites: string[];
   toggleFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
+  /** Adds favourites saved elsewhere (e.g. in the user's account) to the ones on this device. */
+  mergeFavorites: (ids: readonly string[]) => void;
+  /** True once the favourites saved on this device have been read. */
+  loaded: boolean;
 }
 
 const FavoritesContext = createContext<FavoritesContextType | undefined>(undefined);
@@ -50,9 +54,16 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     setFavorites(current => (current.includes(id) ? current.filter(favId => favId !== id) : [...current, id]));
   }, []);
 
+  const mergeFavorites = useCallback((ids: readonly string[]) => {
+    setFavorites(current => {
+      const added = ids.filter(id => !current.includes(id));
+      return added.length > 0 ? [...current, ...added] : current;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ favorites, toggleFavorite, isFavorite: (id: string) => favorites.includes(id) }),
-    [favorites, toggleFavorite],
+    () => ({ favorites, toggleFavorite, isFavorite: (id: string) => favorites.includes(id), mergeFavorites, loaded }),
+    [favorites, toggleFavorite, mergeFavorites, loaded],
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

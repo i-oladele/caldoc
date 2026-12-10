@@ -1,24 +1,24 @@
 import { Link } from 'expo-router';
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
-import type { Calculation } from '@/data/calculations';
+import { colors } from '@/constants/colors';
+import { isHovered } from '@/components/ui';
+import { type Calculation, categoryName } from '@/data/calculations';
 
-interface CalculatorListProps {
-  calculations: Calculation[];
-  emptyText: string;
-}
-
-function CalculatorRow({ item }: { item: Calculation }) {
+function CalculatorRow({ item, showSpecialty }: { item: Calculation; showSpecialty: boolean }) {
   return (
     <View style={styles.row}>
       {/* Link's asChild merge drops function styles, so the pressed state is applied to the content. */}
       <Link href={{ pathname: '/calculator/[id]', params: { id: item.id } }} asChild>
-        <Pressable testID={`calculator-link-${item.id}`} style={styles.rowLink}>
-          {({ pressed }) => (
-            <View style={pressed && styles.pressed}>
+        <Pressable testID={`calculator-link-${item.id}`} accessibilityRole="link" style={styles.rowLink}>
+          {state => (
+            <View style={(state.pressed || isHovered(state)) && styles.pressed}>
               <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.description}>{item.description}</Text>
+              {showSpecialty ? <Text style={styles.specialty}>{categoryName(item.category)}</Text> : null}
+              <Text style={styles.description} numberOfLines={2}>
+                {item.description}
+              </Text>
             </View>
           )}
         </Pressable>
@@ -28,41 +28,61 @@ function CalculatorRow({ item }: { item: Calculation }) {
   );
 }
 
-export function CalculatorList({ calculations, emptyText }: CalculatorListProps) {
+/** Calculators as rows with a bookmark button; not virtualised, so it can sit inside any page. */
+export function CalculatorList({
+  calculations,
+  emptyText,
+  showSpecialty = true,
+  testID,
+}: {
+  calculations: readonly Calculation[];
+  emptyText: string;
+  showSpecialty?: boolean;
+  testID?: string;
+}) {
+  if (calculations.length === 0) {
+    return <Text style={styles.empty}>{emptyText}</Text>;
+  }
   return (
-    <FlatList
-      data={calculations}
-      renderItem={({ item }) => <CalculatorRow item={item} />}
-      keyExtractor={item => item.id}
-      contentContainerStyle={styles.list}
-      keyboardShouldPersistTaps="handled"
-      // On the web any scroll (including the browser bringing a tapped field into view) would
-      // blur the focused input, so only dismiss the keyboard on drag in the native apps.
-      keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
-      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
-    />
+    <View testID={testID} style={styles.list}>
+      {calculations.map(item => (
+        <CalculatorRow key={item.id} item={item} showSpecialty={showSpecialty} />
+      ))}
+    </View>
+  );
+}
+
+/** A compact link to a calculator, for favourites, recent and popular shortcuts. */
+export function CalculatorChip({ item, testID }: { item: Calculation; testID: string }) {
+  return (
+    <Link href={{ pathname: '/calculator/[id]', params: { id: item.id } }} asChild>
+      <Pressable testID={testID} accessibilityRole="link" style={styles.chipOuter}>
+        {state => (
+          <View style={[styles.chip, (state.pressed || isHovered(state)) && styles.chipHover]}>
+            <Text style={styles.chipText} numberOfLines={1}>
+              {item.name}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
   list: {
-    paddingBottom: 32,
+    gap: 10,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     paddingVertical: 14,
     paddingLeft: 16,
     paddingRight: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-    marginHorizontal: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   rowLink: {
     flex: 1,
@@ -74,20 +94,47 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 17,
     fontFamily: 'DMSans_600SemiBold',
-    color: '#3D50B5',
-    marginBottom: 4,
+    color: colors.primary,
+  },
+  specialty: {
+    fontSize: 12,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+    fontFamily: 'DMSans_600SemiBold',
+    marginTop: 2,
   },
   description: {
     fontSize: 14,
     lineHeight: 20,
     fontFamily: 'DMSans_400Regular',
     color: '#5F5F5F',
+    marginTop: 4,
   },
   empty: {
     textAlign: 'center',
-    color: '#666666',
-    marginTop: 32,
+    color: colors.textMuted,
+    marginTop: 24,
     fontSize: 16,
+    lineHeight: 24,
+    fontFamily: 'DMSans_500Medium',
+  },
+  chipOuter: {
+    maxWidth: '100%',
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: colors.subtle,
+    maxWidth: '100%',
+  },
+  chipHover: {
+    backgroundColor: colors.primaryTint,
+  },
+  chipText: {
+    fontSize: 14,
+    color: colors.text,
     fontFamily: 'DMSans_500Medium',
   },
 });

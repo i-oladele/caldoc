@@ -39,13 +39,26 @@ Each calculator is a single configuration file in `calculators/<specialty>/` tha
 
 One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders every calculator from its configuration, using only React Native components, so the same code runs on iOS, Android and the web. To add a calculator, add its file in the folder for its specialty and register it in `calculators/index.ts`; the home list is built from the registry. Users can save favourites for quick access.
 
+## Finding calculators
+
+The home screen is a search: nothing is listed until you type or pick a specialty. Search matches names, conditions and everyday words ("kidney", "sepsis", "atrial fibrillation"), puts the best matches first, and Enter opens the top one. Before searching, the home screen offers your specialty (if you have an account), favourites, recently used and commonly used calculators. A menu bar sits on every page; on wide screens a sidebar lists specialties, favourites and recent calculators, and on phones the same links are in the menu.
+
+## Accounts and feedback
+
+Accounts are optional. An account keeps a user's favourites and preferred units in step across devices (`components/AccountSync.tsx`) and holds a profile (name, role, specialty) that personalises the home screen. Users can delete their account in the app, as the app stores require. Anyone can send feedback from the Feedback page or the "Report a problem" link on every calculator, which attaches the calculator.
+
+The app talks to a server only through the `Backend` interface in `services/backend/types.ts`. Until a real service is connected, `services/backend/local.ts` stands in: accounts and feedback work but stay on the device (passwords are stored only as salted hashes), and the account and feedback screens say so. To connect Supabase, Firebase or another service, implement `Backend` with `connected: true` and export it from `services/backend/index.ts`.
+
+## Held-back calculators
+
 Two calculators are held back until they have been checked against their primary sources: APACHE II and P50 (`calculators/critical-care/apache-ii.ts`, `calculators/respiratory/p50.ts`).
 
 ## Tech stack
 
 - React Native with Expo and Expo Router (file-based routing)
 - TypeScript
-- AsyncStorage for saved favourites
+- AsyncStorage for favourites, recent calculators and unit choices on the device
+- A pluggable backend for accounts and feedback (`services/backend/`), with an on-device stand-in until a server is connected
 - Web build deployed on Vercel
 
 ## Running it locally
@@ -66,7 +79,8 @@ npm test
 - `tests/calculators.test.ts` checks the calculators against hand-worked reference cases from the published formulas. Add a reference case whenever you add or change a calculator.
 - `tests/registry.test.ts` checks that every calculator file is registered or deliberately held back, and that every number field has limits.
 - `tests/form.test.ts` covers number parsing, field checks, unit conversion, result formatting and date handling (including due dates across time zones).
-- `tests/screens/` renders the real app through Expo Router, once as iOS and once as Android: it opens every calculator, fills it in through the form controls and checks the result on screen, and covers search, favourites, old links and error messages. Each calculator needs a sample in `tests/screens/sampleInputs.ts`.
+- `tests/search.test.ts` covers search ranking and synonyms; `tests/backend.test.ts` covers the on-device stand-in backend.
+- `tests/screens/` renders the real app through Expo Router, once as iOS and once as Android: it opens every calculator, fills it in through the form controls and checks the result on screen, and covers search, the menu, favourites and recent calculators, accounts (sign-up, sign-in, sync, deletion), feedback, old links and error messages. Each calculator needs a sample in `tests/screens/sampleInputs.ts`.
 
 The web build is not rendered in Jest (React Native Web does not run reliably under its test renderer); check it in a browser with `npm run build`.
 

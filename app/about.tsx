@@ -22,8 +22,16 @@ export default function AboutScreen() {
 
         <Text style={styles.heading} accessibilityRole="header">Your data</Text>
         <Text style={styles.body}>
-          Values you enter stay on this device and are not sent anywhere. CalDoc saves only your favourite calculators,
-          the units you prefer, and that you have read this notice.
+          Values you enter into calculators stay on this device and are never sent anywhere. On this device CalDoc saves
+          your favourite calculators, the ones you used recently, the units you prefer, and that you have read this notice.
+        </Text>
+        <Text style={[styles.body, styles.paragraph]}>
+          Accounts are optional. An account stores your name, email, role and specialty, and your favourites and preferred
+          units so they follow you between devices. You can delete it at any time from the Account page.
+        </Text>
+        <Text style={[styles.body, styles.paragraph]}>
+          Feedback you send contains what you write, the calculator it is about, the kind of device, and your email if you
+          give it. Please do not include information that could identify a patient.
         </Text>
       </View>
     </ScrollView>
@@ -56,6 +64,9 @@ const styles = StyleSheet.create({
     fontFamily: 'DMSans_600SemiBold',
     marginTop: 28,
     marginBottom: 12,
+  },
+  paragraph: {
+    marginTop: 12,
   },
   body: {
     fontSize: 16,

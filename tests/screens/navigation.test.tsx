@@ -1,6 +1,7 @@
 /**
- * The app's flows through the real routes: finding a calculator, saving favorites, old links,
- * and what the calculator screen shows when inputs are missing or changed.
+ * The app's flows through the real routes: searching and browsing, the menu, favourites and
+ * recent calculators, old links, and what the calculator screen shows when inputs are missing or
+ * changed. Jest's window is phone-sized, so these use the phone layout (menu instead of sidebar).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
@@ -28,11 +29,20 @@ function visibleText(): string {
 const waitForHome = () => waitFor(() => expect(byTestId('search-input')).toBeTruthy());
 
 describe('home', () => {
-  it('lists every calculator and opens one at /calculator/<id>', async () => {
+  it('lists no calculators until you search or pick a specialty, and offers shortcuts instead', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+
+    expect(queryByTestId('search-results')).toBeNull();
+    expect(queryByTestId('calculator-link-bmi')).toBeNull();
+    expect(byTestId('home-popular-section')).toBeTruthy();
+    expect(byTestId('browse-all-link')).toBeTruthy();
+  });
+
+  it('shows matches as you type and opens one at /calculator/<id>', async () => {
     const app = await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
 
-    // The list is virtualised, so search rather than scroll to a calculator further down.
     await fireEvent.changeText(byTestId('search-input'), 'egfr');
     await fireEvent.press(byTestId('calculator-link-egfr'));
 
@@ -41,7 +51,7 @@ describe('home', () => {
     expect(byTestId('calculator-title')).toHaveTextContent(getCalculator('egfr')!.name);
   });
 
-  it('filters the list as you type', async () => {
+  it('narrows the matches as you type', async () => {
     await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
 
@@ -49,11 +59,69 @@ describe('home', () => {
     expect(queryByTestId('calculator-link-gcs')).not.toBeNull();
     expect(queryByTestId('calculator-link-glasgow-blatchford')).not.toBeNull();
     expect(queryByTestId('calculator-link-bmi')).toBeNull();
+    expect(byTestId('result-count')).toHaveTextContent('3 calculators');
+
+    await fireEvent.press(byTestId('search-clear'));
+    expect(queryByTestId('search-results')).toBeNull();
+  });
+
+  it('opens the best match when you press Enter', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.changeText(byTestId('search-input'), 'kidney function');
+    await fireEvent(byTestId('search-input'), 'submitEditing');
+    await waitForCalculator();
+    expect(['/calculator/egfr', '/calculator/creatinine-clearance']).toContain(app.getPathname());
+  });
+
+  it('remembers recently opened calculators', async () => {
+    await renderRouter('./app', { initialUrl: '/calculator/sofa' });
+    await waitForCalculator();
+    await fireEvent.press(byTestId('home-link'));
+    await waitForHome();
+    expect(byTestId('home-recent-sofa')).toBeTruthy();
+  });
+});
+
+describe('menu', () => {
+  it('opens from the menu bar and goes to a specialty, then closes', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('sidebar-specialty-hepatology'));
+    await waitFor(() => expect(byTestId('specialty-page-hepatology')).toBeTruthy());
+    expect(app.getPathname()).toBe('/browse/hepatology');
+    expect(queryByTestId('calculator-link-meld')).not.toBeNull();
+    expect(queryByTestId('calculator-link-bmi')).toBeNull();
+    expect(queryByTestId('menu-drawer')).toBeNull();
+  });
+
+  it('lists every calculator by specialty on the Browse page', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('nav-browse'));
+    await waitFor(() => expect(byTestId('browse-section-cardiology')).toBeTruthy());
+    expect(queryByTestId('calculator-link-alvarado')).not.toBeNull();
+  });
+
+  it('has a back button on inner pages', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    expect(queryByTestId('back-button')).toBeNull();
+    await fireEvent.changeText(byTestId('search-input'), 'bmi');
+    await fireEvent.press(byTestId('calculator-link-bmi'));
+    await waitForCalculator();
+
+    await fireEvent.press(byTestId('back-button'));
+    await waitForHome();
+    expect(app.getPathname()).toBe('/');
   });
 });
 
 describe('favorites', () => {
-  it('saves a calculator from the list, shows it on the Favorites tab and remembers it', async () => {
+  it('saves a calculator from the search results, shows it on the Favourites page and remembers it', async () => {
     await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
 
@@ -80,7 +148,7 @@ describe('favorites', () => {
     expect(app.getPathname()).toBe('/calculator/bmi');
   });
 
-  it('can be toggled from the calculator screen header', async () => {
+  it('can be toggled from the calculator screen', async () => {
     await renderRouter('./app', { initialUrl: '/calculator/bmi' });
     await waitForCalculator();
 
@@ -249,7 +317,8 @@ describe('disclaimer', () => {
   it('can be read again on the About page', async () => {
     const app = await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
-    await fireEvent.press(byTestId('about-link'));
+    await fireEvent.press(byTestId('menu-button'));
+    await fireEvent.press(byTestId('nav-about'));
     await waitFor(() => expect(visibleText()).toContain('Using CalDoc safely'));
     expect(app.getPathname()).toBe('/about');
     expect(visibleText()).toContain('decision aid');
@@ -266,8 +335,10 @@ describe('specialty filter', () => {
     expect(queryByTestId('calculator-link-child-pugh')).not.toBeNull();
     expect(queryByTestId('calculator-link-bmi')).toBeNull();
 
+    // "All" removes the filter, which brings back the shortcuts rather than listing everything.
     await fireEvent.press(byTestId('specialty-all'));
-    expect(queryByTestId('calculator-link-bmi')).not.toBeNull();
+    expect(queryByTestId('search-results')).toBeNull();
+    expect(byTestId('home-popular-section')).toBeTruthy();
   });
 
   it('finds calculators by specialty name, including British spellings', async () => {

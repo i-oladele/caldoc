@@ -1,12 +1,14 @@
-import { Stack } from 'expo-router';
+import { Link } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatResult, initialValues, runCalculator, unitKey, unitSetKey, withUnit } from '@/calculators/form';
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { useRecents } from '@/context/RecentsContext';
+import { categoryName } from '@/data/calculations';
 import { useUnitPreferences } from '@/context/UnitPreferencesContext';
 import { CalculatorForm, type ViewRef } from './CalculatorForm';
 import { CalculatorResult } from './CalculatorResult';
@@ -25,15 +27,10 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
   const fieldViews = useRef(new Map<string, ViewRef>());
   const resultView = useRef<ViewRef>(null);
 
-  // Stable so the header is set once, not on every keystroke (a new object here makes the whole
-  // navigator re-render each time the form changes).
-  const screenOptions = useMemo(
-    () => ({
-      title: config.name,
-      headerRight: () => <FavoriteButton id={config.id} name={config.name} />,
-    }),
-    [config],
-  );
+  const { addRecent } = useRecents();
+  useEffect(() => {
+    addRecent(config.id);
+  }, [addRecent, config.id]);
 
   const { preferredUnits, setPreferredUnit } = useUnitPreferences();
   const [tab, setTab] = useState<Tab>('calculator');
@@ -118,7 +115,6 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
         <title>{`${config.name} | CalDoc`}</title>
         <meta name="description" content={config.description} />
       </Head>
-      <Stack.Screen options={screenOptions} />
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}
@@ -130,7 +126,13 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
       >
         <View style={styles.content}>
           <View style={styles.header}>
-            <Text testID="calculator-title" style={styles.title} accessibilityRole="header">{config.name}</Text>
+            <Link href={`/browse/${config.category}`} style={styles.specialty}>
+              {categoryName(config.category)}
+            </Link>
+            <View style={styles.titleRow}>
+              <Text testID="calculator-title" style={styles.title} accessibilityRole="header">{config.name}</Text>
+              <FavoriteButton id={config.id} name={config.name} />
+            </View>
             <Text style={styles.description}>{config.description}</Text>
           </View>
 
@@ -198,6 +200,14 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
               ) : null}
             </View>
           )}
+
+          <Link
+            href={{ pathname: '/feedback', params: { calculator: config.id, kind: 'problem' } }}
+            testID="report-problem"
+            style={styles.report}
+          >
+            Report a problem with this calculator
+          </Link>
         </View>
       </ScrollView>
     </View>
@@ -222,12 +232,38 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 16,
   },
+  specialty: {
+    alignSelf: 'flex-start',
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.primary,
+    fontFamily: 'DMSans_600SemiBold',
+    marginBottom: 6,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 6,
+  },
   title: {
+    flex: 1,
     fontSize: 26,
     lineHeight: 32,
     color: colors.text,
     fontFamily: 'DMSans_700Bold',
-    marginBottom: 6,
+  },
+  report: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    marginBottom: 8,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: colors.textMuted,
+    fontFamily: 'DMSans_500Medium',
+    textDecorationLine: 'underline',
   },
   description: {
     fontSize: 15,

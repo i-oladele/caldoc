@@ -1,0 +1,23 @@
+/** CalDoc's colours, shared by every screen. */
+export const colors = {
+  primary: '#3D50B5',
+  primaryHover: '#3444A3',
+  primaryPressed: '#2D3A8D',
+  primaryTint: '#F6F8FF',
+  text: '#1A1A1A',
+  textSecondary: '#4A4A4A',
+  textMuted: '#666666',
+  placeholder: '#8A8A8A',
+  border: '#E0E0E0',
+  divider: 'rgba(0, 0, 0, 0.1)',
+  surface: '#FFFFFF',
+  background: '#F8F9FA',
+  subtle: '#F4F4F4',
+  danger: '#B91C1C',
+  dangerTint: '#FEF2F2',
+  success: '#15803D',
+  successTint: '#F0FDF4',
+  noticeTint: '#FFFBEB',
+  noticeBorder: '#FDE68A',
+  noticeText: '#92400E',
+} as const;

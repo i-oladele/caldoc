@@ -7,6 +7,8 @@ type UnitPreferences = Readonly<Record<string, string>>;
 interface UnitPreferencesContextType {
   preferredUnits: UnitPreferences;
   setPreferredUnit: (unitSet: string, unit: string) => void;
+  /** Applies unit choices saved elsewhere (e.g. in the user's account); they win over this device's. */
+  mergePreferredUnits: (units: Readonly<Record<string, string>>) => void;
 }
 
 const UnitPreferencesContext = createContext<UnitPreferencesContextType | undefined>(undefined);
@@ -57,7 +59,16 @@ export function UnitPreferencesProvider({ children }: { children: ReactNode }) {
     setPreferredUnits(current => (current[unitSet] === unit ? current : { ...current, [unitSet]: unit }));
   }, []);
 
-  const value = useMemo(() => ({ preferredUnits, setPreferredUnit }), [preferredUnits, setPreferredUnit]);
+  const mergePreferredUnits = useCallback((units: Readonly<Record<string, string>>) => {
+    setPreferredUnits(current =>
+      Object.entries(units).every(([set, unit]) => current[set] === unit) ? current : { ...current, ...units },
+    );
+  }, []);
+
+  const value = useMemo(
+    () => ({ preferredUnits, setPreferredUnit, mergePreferredUnits }),
+    [preferredUnits, setPreferredUnit, mergePreferredUnits],
+  );
 
   // A calculator opened straight from a link sets its units when it first renders, so wait for the
   // saved choices (a single quick storage read) rather than open it in the wrong units.
