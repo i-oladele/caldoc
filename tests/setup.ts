@@ -22,3 +22,7 @@ jest.mock('expo-crypto', () => {
     randomUUID: () => nodeCrypto.randomUUID(),
   };
 });
+
+// The first render of the app in each screen-test file compiles a lot of code when Jest's cache is
+// cold (as on a fresh CI machine), which can take longer than Jest's default 5 seconds.
+jest.setTimeout(30000);
