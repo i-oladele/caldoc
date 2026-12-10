@@ -2,29 +2,9 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "jsx": "react-jsx",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "lib": ["es2020"],
-    "module": "node16",
-    "moduleResolution": "node16",
-    "allowJs": true,
     "paths": {
-      "@/*": ["./*"],
-      "@components/*": ["./components/*"],
-      "@data/*": ["./data/*"],
-      "@context/*": ["./context/*"],
-      "@app/*": ["./app/*"],
-      "@/app/calculator/config/categories/*": ["./app/calculator/config/categories/*"]
+      "@/*": ["./*"]
     }
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "app/calculator/**/*.ts",
-    "app/calculator/**/*.tsx"
-  ],
-  "exclude": [
-    "node_modules"
-  ]
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

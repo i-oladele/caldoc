@@ -14,6 +14,8 @@ const shared = ({ watchPlugins, ...preset }) => ({
     // SVGs are React components in the app (react-native-svg-transformer); tests get a stand-in.
     '\\.svg$': '<rootDir>/tests/mocks/svg.js',
     ...preset.moduleNameMapper,
+    // The @/ alias from tsconfig.json.
+    '^@/(.*)$': '<rootDir>/$1',
   },
   setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), '<rootDir>/tests/setup.ts'],
 });
