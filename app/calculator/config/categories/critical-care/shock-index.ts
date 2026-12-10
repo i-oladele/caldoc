@@ -62,9 +62,7 @@ export const shockIndexConfig: CalculatorConfig = {
   },
   formula: 'Shock Index = Heart Rate / Systolic Blood Pressure',
   references: [
-    'Critical Care Medicine. Shock Assessment.',
-    'American Journal of Emergency Medicine. Shock Index.',
-    'Journal of Trauma. Hemodynamic Monitoring.'
+    'Allgöwer M, Burri C. "Schockindex" [Shock index]. Dtsch Med Wochenschr. 1967;92(43):1947-1950.'
   ],
   resultUnit: ''
 };

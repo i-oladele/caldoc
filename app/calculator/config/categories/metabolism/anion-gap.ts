@@ -79,9 +79,7 @@ export const anionGapConfig: CalculatorConfig = {
   },
   formula: 'Anion Gap = Sodium - (Chloride + Bicarbonate)',
   references: [
-    'Clinical Chemistry. Anion Gap Interpretation.',
-    'Journal of Critical Care. Anion Gap in Metabolic Acidosis.',
-    'American Journal of Medicine. Anion Gap Analysis.'
+    'Kraut JA, Madias NE. Serum anion gap: its uses and limitations in clinical medicine. Clin J Am Soc Nephrol. 2007;2(1):162-174.'
   ],
   resultUnit: 'mEq/L'
 };

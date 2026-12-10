@@ -1,9 +1,29 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
+
+const UMOL_PER_MG_DL = 88.4;
+
+/**
+ * CKD-EPI 2021 creatinine equation (race-free), in mL/min/1.73m².
+ * Inker LA, et al. N Engl J Med. 2021;385:1737-49.
+ */
+export function ckdEpi2021(creatinineMgDl: number, age: number, sex: 'male' | 'female'): number {
+  const female = sex === 'female';
+  const kappa = female ? 0.7 : 0.9;
+  const alpha = female ? -0.241 : -0.302;
+  const ratio = creatinineMgDl / kappa;
+  return 142 *
+    Math.pow(Math.min(ratio, 1), alpha) *
+    Math.pow(Math.max(ratio, 1), -1.2) *
+    Math.pow(0.9938, age) *
+    (female ? 1.012 : 1);
+}
 
 export const egfrConfig: CalculatorConfig = {
   id: 'egfr',
-  name: 'Estimated GFR (eGFR)',
-  description: 'Estimates kidney function from serum creatinine and demographics.',
+  name: 'Estimated GFR (eGFR, CKD-EPI 2021)',
+  description: 'Estimates kidney function from serum creatinine, age and sex using the race-free CKD-EPI 2021 equation.',
   category: 'Nephrology',
   fields: [
     {
@@ -18,7 +38,7 @@ export const egfrConfig: CalculatorConfig = {
     },
     {
       id: 'sex',
-      type: 'select',
+      type: 'radio',
       label: 'Sex',
       options: [
         { label: 'Male', value: 'male' },
@@ -26,134 +46,96 @@ export const egfrConfig: CalculatorConfig = {
       ]
     },
     {
-      id: 'race',
-      type: 'select',
-      label: 'Race',
-      options: [
-        { label: 'Black', value: 'black' },
-        { label: 'Non-Black', value: 'non-black' }
-      ]
-    },
-    {
       id: 'creatinine',
       type: 'number',
       label: 'Serum Creatinine',
-      placeholder: 'Enter creatinine level',
-      keyboardType: 'decimal-pad',
-      min: 0.1,
-      step: 0.1
+      placeholder: 'Enter creatinine',
+      keyboardType: 'decimal-pad'
     },
     {
       id: 'creatinineUnit',
-      type: 'select',
+      type: 'radio',
       label: 'Creatinine Unit',
       options: [
         { label: 'mg/dL', value: 'mg/dL' },
-        { label: 'μmol/L', value: 'μmol/L' }
-      ],
-      defaultValue: 'mg/dL'
+        { label: 'µmol/L', value: 'umol/L' }
+      ]
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const age = parseFloat(values['age']);
-    const creatinine = parseFloat(values['creatinine']);
-    const creatinineUnit = values['creatinineUnit'] || 'mg/dL';
-    
+  validate: (values: CalculatorValues) => {
+    const age = num(values.age);
+    const creatinine = num(values.creatinine);
+    const unit = values.creatinineUnit;
     const errors: Record<string, string> = {};
-    
+
     if (isNaN(age) || age < 18 || age > 120) {
-      errors['age'] = 'Age must be between 18 and 120 years';
+      errors.age = 'Age must be between 18 and 120 years (CKD-EPI is for adults)';
     }
-    
+    if (values.sex !== 'male' && values.sex !== 'female') {
+      errors.sex = 'Please select sex';
+    }
+    if (unit !== 'mg/dL' && unit !== 'umol/L') {
+      errors.creatinineUnit = 'Please select the creatinine unit';
+    }
     if (isNaN(creatinine) || creatinine <= 0) {
-      errors['creatinine'] = 'Creatinine must be a positive number';
+      errors.creatinine = 'Creatinine must be a positive number';
+    } else if (unit === 'mg/dL' && (creatinine < 0.1 || creatinine > 25)) {
+      errors.creatinine = 'Creatinine must be between 0.1 and 25 mg/dL. If your lab reports µmol/L, select µmol/L.';
+    } else if (unit === 'umol/L' && (creatinine < 9 || creatinine > 2200)) {
+      errors.creatinine = 'Creatinine must be between 9 and 2200 µmol/L. If your lab reports mg/dL, select mg/dL.';
     }
-    
-    if (!values['sex']) {
-      errors['sex'] = 'Please select sex';
-    }
-    
-    if (!values['race']) {
-      errors['race'] = 'Please select race';
-    }
-    
+
     return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values: { [key: string]: string }) => {
-    const age = parseFloat(values['age']);
-    const sex = values['sex'];
-    const race = values['race'];
-    let creatinine = parseFloat(values['creatinine']);
-    const creatinineUnit = values['creatinineUnit'] || 'mg/dL';
-    
-    // Convert μmol/L to mg/dL if needed (1 mg/dL = 88.4 μmol/L)
-    if (creatinineUnit === 'μmol/L') {
-      creatinine = creatinine / 88.4;
-    }
-    
-    // CKD-EPI equation for eGFR
-    let kappa = sex === 'female' ? 0.7 : 0.9;
-    let alpha = sex === 'female' ? -0.329 : -0.411;
-    let sexMultiplier = sex === 'female' ? 1.018 : 1.0;
-    let raceMultiplier = race === 'black' ? 1.159 : 1.0;
-    
-    const minCr = Math.max(creatinine / kappa, 1);
-    const maxCr = Math.min(creatinine / kappa, 1);
-    
-    const egfr = 141 * 
-                Math.pow(minCr, alpha) * 
-                Math.pow(maxCr, -1.209) * 
-                Math.pow(0.993, age) * 
-                sexMultiplier * 
-                raceMultiplier;
-    
-    const roundedEgfr = Math.round(egfr * 10) / 10;
-    
-    let stage = '';
-    let interpretation = '';
-    
-    if (roundedEgfr >= 90) {
-      stage = 'G1';
-      interpretation = 'Normal or high';
-    } else if (roundedEgfr >= 60) {
-      stage = 'G2';
-      interpretation = 'Mildly decreased';
-    } else if (roundedEgfr >= 45) {
-      stage = 'G3a';
-      interpretation = 'Mild to moderate';
-    } else if (roundedEgfr >= 30) {
-      stage = 'G3b';
-      interpretation = 'Moderate to severe';
-    } else if (roundedEgfr >= 15) {
-      stage = 'G4';
-      interpretation = 'Severe';
+  calculate: (values: CalculatorValues) => {
+    const age = num(values.age);
+    const sex = values.sex === 'female' ? 'female' : 'male';
+    const entered = num(values.creatinine);
+    const creatinineMgDl = values.creatinineUnit === 'umol/L' ? entered / UMOL_PER_MG_DL : entered;
+
+    const egfr = Math.round(ckdEpi2021(creatinineMgDl, age, sex));
+
+    let category: string;
+    let status: CalculationStatus;
+    if (egfr >= 90) {
+      category = 'G1: normal or high';
+      status = 'success';
+    } else if (egfr >= 60) {
+      category = 'G2: mildly decreased';
+      status = 'success';
+    } else if (egfr >= 45) {
+      category = 'G3a: mildly to moderately decreased';
+      status = 'warning';
+    } else if (egfr >= 30) {
+      category = 'G3b: moderately to severely decreased';
+      status = 'warning';
+    } else if (egfr >= 15) {
+      category = 'G4: severely decreased';
+      status = 'danger';
     } else {
-      stage = 'G5';
-      interpretation = 'Kidney failure';
+      category = 'G5: kidney failure';
+      status = 'danger';
     }
-    
-    // Determine status based on CKD stage
-    let status: 'success' | 'warning' | 'danger';
-    if (roundedEgfr >= 60) {
-      status = 'success';  // Green for normal/mild
-    } else if (roundedEgfr >= 30) {
-      status = 'warning';  // Yellow for moderate
-    } else {
-      status = 'danger';   // Red for severe/kidney failure
-    }
-    
+
     return {
-      result: roundedEgfr,
+      result: egfr,
       status,
-      interpretation: `eGFR: ${roundedEgfr} mL/min/1.73m²\n` +
-                     `CKD Stage ${stage}: ${interpretation}`
+      interpretation:
+        `eGFR: ${egfr} mL/min/1.73m²\n` +
+        `GFR category ${category}\n\n` +
+        'G1 and G2 indicate CKD only with other markers of kidney damage (such as albuminuria) present for more than 3 months.\n' +
+        'Not valid when creatinine is changing rapidly, for example in acute kidney injury.'
     };
   },
-  formula: 'CKD-EPI equation (2021): 141 × min(Scr/κ,1)ᵅ × max(Scr/κ,1)⁻¹.²⁰⁹ × 0.993ᴬᵍᵉ × 1.018 [if female] × 1.159 [if black]\nNote: Creatinine values are automatically converted to mg/dL for calculation',
+  formula: 'CKD-EPI 2021 creatinine equation (race-free):\n' +
+           'eGFR = 142 × min(Scr/κ, 1)^α × max(Scr/κ, 1)^−1.200 × 0.9938^Age × 1.012 [if female]\n\n' +
+           '• Scr = serum creatinine in mg/dL (µmol/L ÷ 88.4)\n' +
+           '• κ = 0.7 (female) or 0.9 (male)\n' +
+           '• α = −0.241 (female) or −0.302 (male)\n\n' +
+           'GFR categories (KDIGO): G1 ≥90, G2 60–89, G3a 45–59, G3b 30–44, G4 15–29, G5 <15 mL/min/1.73m².',
   references: [
-    'KDIGO 2012 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease',
-    'Levey AS, et al. A New Equation to Estimate Glomerular Filtration Rate. Ann Intern Med. 2009',
-    'National Kidney Foundation. Clinical Guidelines for Chronic Kidney Disease: Evaluation, Classification and Stratification'
+    'Inker LA, Eneanya ND, Coresh J, et al. New Creatinine- and Cystatin C-Based Equations to Estimate GFR without Race. N Engl J Med. 2021;385(19):1737-1749.',
+    'Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group. KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease. Kidney Int. 2024;105(4S):S117-S314.'
   ],
   resultUnit: 'mL/min/1.73m²'
 };

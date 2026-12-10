@@ -61,37 +61,41 @@ export const oxygenationIndexConfig: CalculatorConfig = {
     const oxygenationIndex = (map * fio2 * 100) / (pao2 || 1); // Prevent division by zero
     const roundedOI = parseFloat(oxygenationIndex.toFixed(1));
     
-    let interpretation = '';
-    let status: CalculationStatus = 'success';
-    
-    if (oxygenationIndex < 5) {
+    // Severity bands from the PALICC 2015 definition of pediatric ARDS (invasively ventilated children)
+    let interpretation: string;
+    let status: CalculationStatus;
+    if (oxygenationIndex < 4) {
       status = 'success';
-      interpretation = 'Mild ARDS - Low respiratory failure risk';
-    } else if (oxygenationIndex <= 15) {
+      interpretation = 'Below the PALICC threshold for pediatric ARDS (OI < 4)';
+    } else if (oxygenationIndex < 8) {
       status = 'warning';
-      interpretation = 'Moderate ARDS - Monitor respiratory status closely';
+      interpretation = 'Mild pediatric ARDS range (4 ≤ OI < 8)';
+    } else if (oxygenationIndex < 16) {
+      status = 'warning';
+      interpretation = 'Moderate pediatric ARDS range (8 ≤ OI < 16)';
     } else {
       status = 'danger';
-      interpretation = 'Severe ARDS - High risk of respiratory failure';
+      interpretation = 'Severe pediatric ARDS range (OI ≥ 16)';
     }
-    
+
     return {
       result: roundedOI,
-      interpretation: `Oxygenation Index: ${roundedOI}\n${interpretation}\nFiO₂: ${(fio2 * 100).toFixed(0)}%, MAP: ${map} cmH₂O, PaO₂: ${pao2} mmHg`,
+      interpretation:
+        `Oxygenation Index: ${roundedOI}\n${interpretation}\n` +
+        `FiO₂: ${(fio2 * 100).toFixed(0)}%, mean airway pressure: ${map} cmH₂O, PaO₂: ${pao2} mmHg\n\n` +
+        'Severity bands apply to invasively ventilated children who meet the other PALICC criteria for pediatric ARDS. Adult ARDS severity uses the PaO₂/FiO₂ ratio instead.',
       status
     };
   },
   resultUnit: 'OI',
-  formula: 'Oxygenation Index (OI) = (Mean Airway Pressure × FiO₂ × 100) / PaO₂\n\n' +
-  'Interpretation of Oxygenation Index (OI):\n' +
-  '• OI < 5: Mild ARDS (Green) - Low risk\n' +
-  '• OI 5-15: Moderate ARDS (Yellow) - Monitor closely\n' +
-  '• OI > 15: Severe ARDS (Red) - High risk\n\n' +
-  'Note: Higher values indicate more severe respiratory failure and worse prognosis',
+  formula: 'Oxygenation Index (OI) = (FiO₂ × mean airway pressure × 100) / PaO₂\n\n' +
+  'Pediatric ARDS severity (PALICC 2015, invasive ventilation):\n' +
+  '• Mild: 4 ≤ OI < 8\n' +
+  '• Moderate: 8 ≤ OI < 16\n' +
+  '• Severe: OI ≥ 16',
   references: [
-    'Critical Care Medicine. Respiratory Failure.',
-    'American Journal of Respiratory and Critical Care Medicine. Oxygenation.',
-    'Journal of Critical Care. Mechanical Ventilation.'
+    'Ortiz RM, Cilley RE, Bartlett RH. Extracorporeal membrane oxygenation in pediatric respiratory failure. Pediatr Clin North Am. 1987;34(1):39-46.',
+    'Pediatric Acute Lung Injury Consensus Conference Group. Pediatric acute respiratory distress syndrome: consensus recommendations from the Pediatric Acute Lung Injury Consensus Conference. Pediatr Crit Care Med. 2015;16(5):428-439.'
   ]
 };
 

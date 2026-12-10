@@ -77,9 +77,7 @@ export const correctedCalciumConfig: CalculatorConfig = {
   },
   formula: 'Corrected Calcium = Total Calcium + 0.8 × (4 - Albumin)',
   references: [
-    'Clinical Chemistry. Interpretation of Calcium Levels.',
-    'American Journal of Medicine. Assessment of Calcium Disorders.',
-    'Journal of Clinical Endocrinology & Metabolism. Calcium Homeostasis.'
+    'Payne RB, Little AJ, Williams RB, Milner JR. Interpretation of serum calcium in patients with abnormal serum proteins. Br Med J. 1973;4(5893):643-646.'
   ],
   resultUnit: 'mg/dL'
 };

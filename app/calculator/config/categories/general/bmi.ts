@@ -1,75 +1,91 @@
-import { CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
 
 export const bmiConfig: CalculatorConfig = {
   id: 'bmi',
   name: 'Body Mass Index (BMI)',
-  description: 'Calculates BMI based on weight and height to assess body fat.',
-  category: 'general',
-  resultUnit: 'kg/m²',
+  description: 'Calculates adult BMI from weight and height, with the WHO weight categories.',
+  category: 'General',
   fields: [
     {
+      id: 'weight',
+      type: 'number',
       label: 'Weight',
-      placeholder: 'Enter weight (kg)',
+      placeholder: 'Enter weight',
       unit: 'kg',
       keyboardType: 'decimal-pad'
     },
     {
+      id: 'height',
+      type: 'number',
       label: 'Height',
-      placeholder: 'Enter height (cm)',
+      placeholder: 'Enter height',
       unit: 'cm',
       keyboardType: 'decimal-pad'
     }
   ],
   validate: (values: CalculatorValues) => {
-    const weight = parseFloat(values['Weight']);
-    const height = parseFloat(values['Height']);
-    
-    if (isNaN(weight) || weight <= 0) {
-      return 'Weight must be positive';
+    const errors: Record<string, string> = {};
+    const weight = num(values.weight);
+    const height = num(values.height);
+    if (isNaN(weight) || weight < 20 || weight > 400) {
+      errors.weight = 'Weight must be between 20 and 400 kg';
     }
-    if (isNaN(height) || height <= 0) {
-      return 'Height must be positive';
+    if (isNaN(height) || height < 100 || height > 250) {
+      errors.height = 'Height must be between 100 and 250 cm';
     }
-    return null;
+    return Object.keys(errors).length > 0 ? errors : null;
   },
   calculate: (values: CalculatorValues) => {
-    const weight = parseFloat(values['Weight']);
-    const height = parseFloat(values['Height']);
-    const bmi = weight / ((height / 100) ** 2);
-    
-    let interpretation = '';
-    let status: 'success' | 'warning' | 'danger' = 'success';
-    
+    const weight = num(values.weight);
+    const heightM = num(values.height) / 100;
+    const bmi = weight / (heightM * heightM);
+
+    let category: string;
+    let status: CalculationStatus;
     if (bmi < 18.5) {
-      interpretation = 'Underweight';
-      status = 'warning';  // Yellow for underweight
-    } else if (bmi < 23) {  // Normal range (18.5 - 22.9)
-      interpretation = 'Normal weight';
-      status = 'success';  // Green for normal
-    } else if (bmi < 25) {  // Borderline (23 - 24.9)
-      interpretation = 'Overweight (Borderline)';
-      status = 'warning';  // Yellow for borderline
-    } else if (bmi < 30) {  // Overweight (25 - 29.9)
-      interpretation = 'Overweight';
-      status = 'danger';   // Red for overweight
-    } else {  // Obese (30+)
-      interpretation = 'Obese';
-      status = 'danger';   // Red for obese
+      category = 'Underweight';
+      status = 'warning';
+    } else if (bmi < 25) {
+      category = 'Normal weight';
+      status = 'success';
+    } else if (bmi < 30) {
+      category = 'Overweight (pre-obese)';
+      status = 'warning';
+    } else if (bmi < 35) {
+      category = 'Obesity class I';
+      status = 'danger';
+    } else if (bmi < 40) {
+      category = 'Obesity class II';
+      status = 'danger';
+    } else {
+      category = 'Obesity class III';
+      status = 'danger';
     }
-    
+
     return {
-      result: bmi,
-      interpretation,
+      result: Math.round(bmi * 10) / 10,
       status,
-      resultUnit: 'kg/m²'
+      interpretation:
+        `${category} (WHO classification)\n\n` +
+        'For Asian populations, WHO suggests lower action points: 23 for increased risk and 27.5 for high risk.\n' +
+        'For anyone under 20, use the BMI percentile calculator instead.'
     };
   },
-  formula: 'BMI = Weight (kg) / Height² (m²)',
+  formula: 'BMI = weight (kg) / height (m)²\n\n' +
+    'WHO adult categories (kg/m²):\n' +
+    '• Underweight: <18.5\n' +
+    '• Normal: 18.5–24.9\n' +
+    '• Overweight (pre-obese): 25.0–29.9\n' +
+    '• Obesity class I: 30.0–34.9\n' +
+    '• Obesity class II: 35.0–39.9\n' +
+    '• Obesity class III: ≥40',
   references: [
-    'World Health Organization. BMI Classification.',
-    'Journal of the American Medical Association. BMI and Mortality.',
-    'New England Journal of Medicine. Obesity and Health Outcomes.'
-  ]
+    'World Health Organization. Obesity: preventing and managing the global epidemic. Report of a WHO consultation. World Health Organ Tech Rep Ser. 2000;894:i-xii, 1-253.',
+    'WHO Expert Consultation. Appropriate body-mass index for Asian populations and its implications for policy and intervention strategies. Lancet. 2004;363(9403):157-163.'
+  ],
+  resultUnit: 'kg/m²'
 };
 
 export default bmiConfig;

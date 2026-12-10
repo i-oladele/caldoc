@@ -156,7 +156,7 @@ const curb65Config: CalculatorConfig = {
       return {
         result: score,
         status,
-        interpretation: `CURB-65 Score: ${score}/6\n` +
+        interpretation: `CURB-65 Score: ${score}/5\n` +
                        `Mortality Risk: ${mortalityRisk}\n` +
                        `Recommended Management: ${management}\n` +
                        `Suggested Location: ${location}\n\n` +

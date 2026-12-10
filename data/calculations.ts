@@ -15,8 +15,8 @@ export const CALCULATIONS: Calculation[] = [
   },
   {
     id: 'cha2ds2',
-    name: 'CHA2DS2 Score (without VASc)',
-    description: 'Stroke risk assessment variant for atrial fibrillation patients.',
+    name: 'CHADS₂ Score',
+    description: 'Older stroke risk score for atrial fibrillation, superseded by CHA₂DS₂-VASc.',
     category: 'cardiology'
   },
   {
@@ -39,7 +39,7 @@ export const CALCULATIONS: Calculation[] = [
   },
   {
     id: 'cha2ds2-vasc',
-    name: 'CHA2DS2-VASc Score',
+    name: 'CHA₂DS₂-VASc Score',
     description: 'Assesses stroke risk in patients with atrial fibrillation.',
     category: 'cardiology'
   },
@@ -79,12 +79,6 @@ export const CALCULATIONS: Calculation[] = [
     id: 'lactate-clearance',
     name: 'Lactate Clearance',
     description: 'Measures improvement or worsening in tissue oxygenation.',
-    category: 'critical-care'
-  },
-  {
-    id: 'shock-volume',
-    name: 'Shock Volume Calculation',
-    description: 'Calculates volume of fluids needed during shock resuscitation.',
     category: 'critical-care'
   },
   {
@@ -129,12 +123,6 @@ export const CALCULATIONS: Calculation[] = [
   },
 
   // Hematology
-  {
-    id: 'warfarin-dose',
-    name: 'Warfarin Dose Adjustment',
-    description: 'Adjusts warfarin dose based on INR and target range',
-    category: 'hematology'
-  },
   {
     id: 'hematocrit',
     name: 'Hematocrit',
@@ -324,12 +312,6 @@ export const CALCULATIONS: Calculation[] = [
     id: 'p50',
     name: 'P50 Oxygen Saturation',
     description: 'Measures hemoglobin\'s oxygen affinity.',
-    category: 'Respiratory'
-  },
-  {
-    id: 'tcpo2',
-    name: 'Transcutaneous Oxygen Measurement (TcPO2)',
-    description: 'Estimates oxygen levels through the skin.',
     category: 'Respiratory'
   },
   

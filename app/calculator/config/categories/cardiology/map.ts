@@ -71,9 +71,8 @@ export const mapConfig: CalculatorConfig = {
   },
   formula: 'MAP = (Systolic + 2 × Diastolic) / 3',
   references: [
-    'Journal of Hypertension. MAP Guidelines.',
-    'Critical Care Medicine. MAP Interpretation.',
-    'American Journal of Physiology. MAP Physiology.'
+    'Sesso HD, Stampfer MJ, Rosner B, et al. Systolic and diastolic blood pressure, pulse pressure, and mean arterial pressure as predictors of cardiovascular disease risk in men. Hypertension. 2000;36(5):801-807.',
+    'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063-e1143.'
   ],
   resultUnit: 'mmHg'
 };

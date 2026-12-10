@@ -83,9 +83,7 @@ export const serumOsmolalityConfig: CalculatorConfig = {
   },
   formula: 'Serum Osmolality = 2 × Na + (Glucose/18) + (BUN/2.8)',
   references: [
-    'Clinical Chemistry. Measurement and Interpretation of Serum Osmolality.',
-    'American Journal of Medicine. Assessment of Volume Status.',
-    'Critical Care Medicine. Management of Osmolar Disorders.'
+    'Dorwart WV, Chalmers L. Comparison of methods for calculating serum osmolality from chemical concentrations, and the prognostic value of such calculations. Clin Chem. 1975;21(2):190-194.'
   ],
   resultUnit: 'mOsm/kg'
 };

@@ -16,7 +16,6 @@ const CALCULATOR_EXPORTS: { [key: string]: string } = {
   'estimated-blood-volume': 'estimatedBloodVolumeConfig',
   'creatinine-clearance': 'creatinineClearanceConfig',
   'anion-gap': 'anionGapConfig',
-  'warfarin-dose': 'warfarinDoseConfig',
   'ldl': 'ldlConfig',
   'ahi': 'ahiConfig',
   'serum-osmolality': 'serumOsmolalityConfig',
@@ -28,7 +27,6 @@ const CALCULATOR_EXPORTS: { [key: string]: string } = {
   'shock-index': 'shockIndexConfig',
   'bsa': 'bsaConfig',
   'apgar': 'apgarConfig',
-  'tcpo2': 'tcpo2Config',
   'oxygenation-index': 'oxygenationIndexConfig',
   'ibw': 'ibwConfig',
   'qtc': 'qtcConfig',
@@ -38,7 +36,7 @@ const CALCULATOR_EXPORTS: { [key: string]: string } = {
   'tidal-volume': 'tidalVolumeConfig',
   'cardiac-output': 'cardiacOutputConfig',
   'gestational-age': 'gestationalAgeConfig',
-  'wells-dvt': 'wellsDVTConfig'
+  'wells-dvt': 'wellsDvtConfig'
 };
 
 export const loadCalculatorConfig = (id: string): CalculatorConfig => {

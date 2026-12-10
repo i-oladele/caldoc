@@ -1,126 +1,94 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
+
+/** Typical adult reference ranges (%); laboratories set their own. */
+const REFERENCE_RANGE = {
+  male: { low: 40, high: 52 },
+  female: { low: 36, high: 48 },
+} as const;
 
 export const hematocritConfig: CalculatorConfig = {
   id: 'hematocrit',
   name: 'Hematocrit',
-  description: 'Calculate hematocrit level from RBC count and MCV, with gender-specific reference ranges.',
+  description: 'Calculates hematocrit from the red cell count and mean cell volume (MCV).',
   category: 'Hematology',
   fields: [
     {
+      id: 'rbc',
+      type: 'number',
       label: 'RBC Count',
-      placeholder: 'Enter RBC count (x10¹²/L)',
-      unit: 'x10¹²/L',
+      placeholder: 'Enter RBC count',
+      unit: '×10¹²/L',
       keyboardType: 'decimal-pad'
     },
     {
+      id: 'mcv',
+      type: 'number',
       label: 'MCV',
-      placeholder: 'Enter MCV (fL)',
+      placeholder: 'Enter MCV',
       unit: 'fL',
       keyboardType: 'decimal-pad'
     },
     {
-      id: 'gender',
-      label: 'Gender',
-      type: 'select',
+      id: 'sex',
+      type: 'radio',
+      label: 'Sex',
       options: [
         { label: 'Male', value: 'male' },
         { label: 'Female', value: 'female' }
-      ],
-      required: true,
-      placeholder: 'Select gender'
+      ]
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const rbc = parseFloat(values['RBC Count']);
-    const mcv = parseFloat(values.MCV);
-    const gender = values.gender;
-    
-    if (isNaN(rbc) || rbc <= 0) {
-      return 'RBC count must be positive';
+  validate: (values: CalculatorValues) => {
+    const errors: Record<string, string> = {};
+    const rbc = num(values.rbc);
+    const mcv = num(values.mcv);
+    if (isNaN(rbc) || rbc < 0.5 || rbc > 10) {
+      errors.rbc = 'RBC count must be between 0.5 and 10 ×10¹²/L';
     }
-    if (isNaN(mcv) || mcv <= 0) {
-      return 'MCV must be positive';
+    if (isNaN(mcv) || mcv < 40 || mcv > 150) {
+      errors.mcv = 'MCV must be between 40 and 150 fL';
     }
-    return null;
+    if (values.sex !== 'male' && values.sex !== 'female') {
+      errors.sex = 'Please select sex';
+    }
+    return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values: { [key: string]: string }) => {
-    const rbc = parseFloat(values['RBC Count']);
-    const mcv = parseFloat(values.MCV);
-    const gender = values.gender;
+  calculate: (values: CalculatorValues) => {
+    const rbc = num(values.rbc);
+    const mcv = num(values.mcv);
+    const sex = values.sex === 'male' ? 'male' : 'female';
     const hematocrit = (rbc * mcv) / 10;
-    
-    let interpretation = '';
-    let status: 'success' | 'warning' | 'danger' = 'success';
-    
-    if (gender === 'male') {
-      if (hematocrit < 36) {
-        interpretation = 'Severely Low';
-        status = 'danger';
-      } else if (hematocrit < 40) {
-        interpretation = 'Mildly Low';
-        status = 'warning';
-      } else if (hematocrit <= 52) {
-        interpretation = 'Normal';
-        status = 'success';
-      } else if (hematocrit <= 56) {
-        interpretation = 'Mildly High';
-        status = 'warning';
-      } else {
-        interpretation = 'Severely High';
-        status = 'danger';
-      }
+    const range = REFERENCE_RANGE[sex];
+
+    let finding: string;
+    let status: CalculationStatus;
+    if (hematocrit < range.low) {
+      finding = 'Below the typical reference range';
+      status = 'warning';
+    } else if (hematocrit > range.high) {
+      finding = 'Above the typical reference range';
+      status = 'warning';
     } else {
-      if (hematocrit < 32) {
-        interpretation = 'Severely Low';
-        status = 'danger';
-      } else if (hematocrit < 36) {
-        interpretation = 'Mildly Low';
-        status = 'warning';
-      } else if (hematocrit <= 48) {
-        interpretation = 'Normal';
-        status = 'success';
-      } else if (hematocrit <= 52) {
-        interpretation = 'Mildly High';
-        status = 'warning';
-      } else {
-        interpretation = 'Severely High';
-        status = 'danger';
-      }
+      finding = 'Within the typical reference range';
+      status = 'success';
     }
-    
-    // Get reference ranges based on gender
-    const normalRange = gender === 'male' ? '40-52%' : '36-48%';
-    
+
     return {
-      result: hematocrit,
+      result: Math.round(hematocrit * 10) / 10,
       status,
-      resultUnit: '%',
-      interpretation: `Hematocrit: ${hematocrit.toFixed(1)}% (${interpretation})`,
-      resultDetails: [
-        { label: 'RBC Count', value: `${rbc.toFixed(2)} x10¹²/L`, status: 'info' },
-        { label: 'MCV', value: `${mcv.toFixed(1)} fL`, status: 'info' },
-        { label: 'Gender', value: gender.charAt(0).toUpperCase() + gender.slice(1), status: 'info' },
-        { 
-          label: 'Hematocrit', 
-          value: `${hematocrit.toFixed(1)}%`, 
-          status,
-          description: `Normal range (${gender}): ${normalRange}`
-        },
-        { 
-          label: 'Interpretation', 
-          value: interpretation,
-          status
-        }
-      ]
+      interpretation:
+        `Hematocrit: ${hematocrit.toFixed(1)}%\n` +
+        `${finding} (${sex === 'male' ? 'men' : 'women'}: ${range.low}–${range.high}%).\n` +
+        'Reference ranges vary by laboratory, altitude and population.'
     };
   },
-  formula: 'Hematocrit (%) = (RBC × MCV) / 10',
+  formula: 'Hematocrit (%) = RBC (×10¹²/L) × MCV (fL) / 10',
   references: [
-    'American Journal of Hematology. Interpretation of the Complete Blood Count.',
-    'Blood. Evaluation of Anemia.',
-    'New England Journal of Medicine. Approach to Anemia.'
+    'Bain BJ, Bates I, Laffan MA, eds. Dacie and Lewis Practical Haematology. 12th ed. Elsevier; 2017.'
   ],
-  resultUnit: '%'  // Added missing unit
+  resultUnit: '%'
 };
 
 export default hematocritConfig;

@@ -109,9 +109,8 @@ export const qtcConfig: CalculatorConfig = {
     'Note: Bazett\'s formula may overcorrect at high heart rates (>100 bpm)\n' +
     'and undercorrect at low heart rates (<60 bpm).',
   references: [
-    'Journal of the American College of Cardiology. QT Interval.',
-    'Heart Rhythm. QT Interval Analysis.',
-    'Clinical Cardiology. QT Prolongation.'
+    'Bazett HC. An analysis of the time-relations of electrocardiograms. Heart. 1920;7:353-370.',
+    'Rautaharju PM, Surawicz B, Gettes LS, et al. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram: part IV: the ST segment, T and U waves, and the QT interval. J Am Coll Cardiol. 2009;53(11):982-991.'
   ],
   resultUnit: 'ms'
 };

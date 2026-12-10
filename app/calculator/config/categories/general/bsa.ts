@@ -1,74 +1,59 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
 
 export const bsaConfig: CalculatorConfig = {
   id: 'bsa',
-  name: 'Body Surface Area (Mostella Formula)',
-  description: 'Calculates body surface area using the Mosteller formula.',
-  category: 'general',
-  resultUnit: 'm²',
+  name: 'Body Surface Area (Mosteller)',
+  description: 'Calculates body surface area from height and weight using the Mosteller formula.',
+  category: 'General',
   fields: [
     {
+      id: 'height',
+      type: 'number',
       label: 'Height',
-      placeholder: 'Enter height (cm)',
+      placeholder: 'Enter height',
       unit: 'cm',
       keyboardType: 'decimal-pad'
     },
     {
+      id: 'weight',
+      type: 'number',
       label: 'Weight',
-      placeholder: 'Enter weight (kg)',
+      placeholder: 'Enter weight',
       unit: 'kg',
       keyboardType: 'decimal-pad'
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const height = parseFloat(values.Height);
-    const weight = parseFloat(values.Weight);
-    
-    if (isNaN(height) || height <= 0) {
-      return 'Height must be positive';
+  validate: (values: CalculatorValues) => {
+    const errors: Record<string, string> = {};
+    const height = num(values.height);
+    const weight = num(values.weight);
+    if (isNaN(height) || height < 30 || height > 250) {
+      errors.height = 'Height must be between 30 and 250 cm';
     }
-    if (isNaN(weight) || weight <= 0) {
-      return 'Weight must be positive';
+    if (isNaN(weight) || weight < 0.5 || weight > 400) {
+      errors.weight = 'Weight must be between 0.5 and 400 kg';
     }
-    return null;
+    return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values: { [key: string]: string }) => {
-    const height = parseFloat(values.Height);
-    const weight = parseFloat(values.Weight);
-    // Using Mosteller formula: BSA = sqrt((height × weight) / 3600)
+  calculate: (values: CalculatorValues) => {
+    const height = num(values.height);
+    const weight = num(values.weight);
     const bsa = Math.sqrt((height * weight) / 3600);
-    
+
     return {
-      result: parseFloat(bsa.toFixed(2)),
-      interpretation: ''
+      result: Math.round(bsa * 100) / 100,
+      interpretation: `Body surface area: ${bsa.toFixed(2)} m² (Mosteller)`
     };
   },
-  formula: `Mosteller Formula for Body Surface Area (BSA)
-
-  BSA (m²) = √((Height (cm) × Weight (kg)) / 3600)
-  
-  Where:
-  • BSA = Body Surface Area in square meters (m²)
-  • Height = Patient's height in centimeters (cm)
-  • Weight = Patient's weight in kilograms (kg)
-  
-  Clinical Applications:
-  • Chemotherapy dosing
-  • Glomerular filtration rate (GFR) estimation
-  • Cardiac index calculations
-  • Medication dosing in pediatric patients
-  
-  Advantages:
-  • Simple to calculate
-  • Accurate for all ages and body types
-  • Recommended by FDA for drug dosing
-  • Validated in both adult and pediatric populations`,
-  
+  formula: 'Mosteller formula:\n' +
+    'BSA (m²) = √(height (cm) × weight (kg) / 3600)\n\n' +
+    'Used for body-surface-area-based drug dosing (for example chemotherapy) and for indexing cardiac output and other measures. Other formulas, such as Du Bois and Haycock, give slightly different results.',
   references: [
-    'Mosteller RD. Simplified calculation of body-surface area. N Engl J Med 1987; 317:1098',
-    'DuBois D, DuBois EF. A formula to estimate the approximate surface area if height and weight be known. Arch Intern Med 1916; 17:863-71',
-    'Haycock GB, Schwartz GJ, Wisotsky DH. Geometric method for measuring body surface area: A height-weight formula validated in infants, children and adults. J Pediatr 1978; 93:62-66',
-    'FDA Guidance for Industry: Pharmacokinetics in Patients with Impaired Renal Function'
+    'Mosteller RD. Simplified calculation of body-surface area. N Engl J Med. 1987;317(17):1098.',
+    'Du Bois D, Du Bois EF. A formula to estimate the approximate surface area if height and weight be known. Arch Intern Med. 1916;17:863-871.',
+    'Haycock GB, Schwartz GJ, Wisotsky DH. Geometric method for measuring body surface area: a height-weight formula validated in infants, children, and adults. J Pediatr. 1978;93(1):62-66.'
   ],
   resultUnit: 'm²'
 };

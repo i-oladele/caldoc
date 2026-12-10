@@ -84,9 +84,7 @@ export const fenConfig: CalculatorConfig = {
   },
   formula: 'FENa = ((Urine Na / Serum Na) / (Urine Cr / Serum Cr)) × 100',
   references: [
-    'American Journal of Kidney Diseases. Evaluation of Acute Kidney Injury.',
-    'Clinical Journal of the American Society of Nephrology. FENa Interpretation.',
-    'Journal of Critical Care. Acute Kidney Injury Assessment.'
+    'Espinel CH. The FENa test. Use in the differential diagnosis of acute renal failure. JAMA. 1976;236(6):579-581.'
   ],
 };
 

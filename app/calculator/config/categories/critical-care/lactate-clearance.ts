@@ -77,8 +77,7 @@ export const lactateClearanceConfig: CalculatorConfig = {
   },
   formula: 'Clearance (%) = [(Initial Lactate - Repeat Lactate) / Initial Lactate] × 100',
   references: [
-    'Journal of Intensive Care Medicine. Lactate Clearance and Hemodynamic Improvement in Sepsis.',
-    'Critical Care Medicine. Lactate as a Hemodynamic Marker.',
-    'Chest Journal. Lactate Clearance in Septic Shock.'
+    'Nguyen HB, Rivers EP, Knoblich BP, et al. Early lactate clearance is associated with improved outcome in severe sepsis and septic shock. Crit Care Med. 2004;32(8):1637-1642.',
+    'Jones AE, Shapiro NI, Trzeciak S, et al. Lactate clearance vs central venous oxygen saturation as goals of early sepsis therapy: a randomized clinical trial. JAMA. 2010;303(8):739-746.'
   ]
 };

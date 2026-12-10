@@ -71,10 +71,6 @@ export const infusionRateConfig: CalculatorConfig = {
     };
   },
   formula: 'Infusion Rate (mL/hr) = (Dose (mg/kg/min) × Weight (kg) × 60) / Concentration (mg/mL)',
-  references: [
-    'Critical Care Medicine. Guidelines for Medication Administration.',
-    'Journal of Infusion Nursing. Standards of Practice.',
-    'American Journal of Health-System Pharmacy. IV Medication Safety.'
-  ],
+  references: [],
   resultUnit: 'mL/hr'
 };

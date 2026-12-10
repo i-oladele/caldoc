@@ -136,8 +136,6 @@ export const trpConfig: CalculatorConfig = {
   },
   formula: 'TRP (%) = [1 - (Urine P × Serum Cr) / (Serum P × Urine Cr)] × 100',
   references: [
-    'Brenner & Rector\'s The Kidney, 11th Edition. Chapter 18: Disorders of Phosphorus Homeostasis.',
-    'Harrison\'s Principles of Internal Medicine, 21st Edition. Chapter 404: Disorders of the Parathyroids and Calcium and Phosphorus Metabolism.',
-    'National Kidney Foundation. K/DOQI Clinical Practice Guidelines for Bone Metabolism and Disease in Chronic Kidney Disease. Am J Kidney Dis. 2003;42(4 Suppl 3):S1-201.'
+    'National Kidney Foundation. K/DOQI clinical practice guidelines for bone metabolism and disease in chronic kidney disease. Am J Kidney Dis. 2003;42(4 Suppl 3):S1-S201.'
   ]
 };

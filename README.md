@@ -1,6 +1,6 @@
 # CalDoc
 
-**50 clinical calculators across 14 specialties, in one fast app for iOS, Android and the web.**
+**48 clinical calculators across 14 specialties, in one fast app for iOS, Android and the web.**
 
 Live (web): [caldoc-six.vercel.app](https://caldoc-six.vercel.app)
 
@@ -14,17 +14,17 @@ Doctors reach for calculators all day: CHA₂DS₂-VASc before anticoagulation, 
 | --- | ---: |
 | Cardiology | 9 |
 | Respiratory | 7 |
-| Critical care | 5 |
+| Critical care | 4 |
 | Metabolism | 5 |
 | General | 4 |
 | Nephrology | 4 |
 | Paediatrics | 4 |
-| Hepatology | 3 |
 | Pharmacology | 3 |
+| Hepatology | 2 |
 | Haematology | 2 |
 | Gastroenterology, neurology, obstetrics, surgery | 1 each |
 
-They include CHA₂DS₂-VASc, Framingham and Reynolds risk, corrected QT, SOFA and APACHE II, CURB-65, Wells (DVT), Child-Pugh and MELD, eGFR, creatinine clearance and FENa, anion gap and corrected calcium, Glasgow Coma Scale (adult and paediatric), APGAR, gestational age, paediatric and weight-based infusion dosing, and the Alvarado score.
+They include CHA₂DS₂-VASc, Framingham and Reynolds risk, corrected QT, SOFA, CURB-65, Wells (DVT), Child-Pugh and MELD-Na, eGFR (CKD-EPI 2021), creatinine clearance and FENa, anion gap and corrected calcium, Glasgow Coma Scale (adult and paediatric), APGAR, gestational age, paediatric and weight-based infusion dosing, and the Alvarado score.
 
 ## How it works
 
@@ -52,3 +52,11 @@ npx expo start
 ```
 
 Then open it in Expo Go, an iOS simulator, an Android emulator or the browser.
+
+## Tests
+
+```bash
+npm test
+```
+
+`tests/calculators.test.ts` checks the calculators against hand-worked reference cases from the published formulas. `tests/registry.test.ts` checks that every calculator in the list can be opened: its config file exists, exports the expected name and has well-formed fields. Add a reference case whenever you add or change a calculator.

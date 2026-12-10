@@ -86,9 +86,7 @@ export const transferrinSaturationConfig: CalculatorConfig = {
   },
   formula: 'Transferrin Saturation = (Serum Iron / TIBC) × 100',
   references: [
-    'American Journal of Clinical Pathology. Iron Metabolism.',
-    'Blood. Evaluation of Iron Deficiency.',
-    'Journal of Laboratory Medicine. Iron Studies Interpretation.'
+    'Camaschella C. Iron-deficiency anemia. N Engl J Med. 2015;372(19):1832-1843.'
   ],
   resultUnit: '%'  // Added missing unit
 };

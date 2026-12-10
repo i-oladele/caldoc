@@ -1,240 +1,211 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
+
+export interface ReynoldsInputs {
+  sex: 'male' | 'female';
+  age: number;
+  systolicBP: number;
+  totalCholesterol: number; // mg/dL
+  hdlCholesterol: number; // mg/dL
+  hsCRP: number; // mg/L
+  smoker: boolean;
+  familyHistory: boolean; // parent with MI before age 60
+}
+
+/**
+ * 10-year cardiovascular risk (%) from the Reynolds Risk Score.
+ * Women: Ridker et al., JAMA 2007;297:611-619 (model B, non-diabetic form).
+ * Men: Ridker et al., Circulation 2008;118:2243-2251 (appendix C).
+ */
+export function reynoldsRisk(i: ReynoldsInputs): number {
+  if (i.sex === 'female') {
+    const b = 0.0799 * i.age +
+      3.137 * Math.log(i.systolicBP) +
+      0.180 * Math.log(i.hsCRP) +
+      1.382 * Math.log(i.totalCholesterol) -
+      1.172 * Math.log(i.hdlCholesterol) +
+      (i.smoker ? 0.818 : 0) +
+      (i.familyHistory ? 0.438 : 0);
+    return (1 - Math.pow(0.98634, Math.exp(b - 22.325))) * 100;
+  }
+  const b = 4.385 * Math.log(i.age) +
+    2.607 * Math.log(i.systolicBP) +
+    0.963 * Math.log(i.totalCholesterol) -
+    0.772 * Math.log(i.hdlCholesterol) +
+    (i.smoker ? 0.405 : 0) +
+    0.102 * Math.log(i.hsCRP) +
+    (i.familyHistory ? 0.541 : 0);
+  return (1 - Math.pow(0.8990, Math.exp(b - 33.097))) * 100;
+}
+
+const yesNo = [
+  { label: 'Yes', value: 'yes' },
+  { label: 'No', value: 'no' }
+];
 
 export const reynoldsConfig: CalculatorConfig = {
   id: 'reynolds',
   name: 'Reynolds Risk Score',
-  description: 'Estimates 10-year cardiovascular risk, incorporating hs-CRP and family history.',
+  description: '10-year cardiovascular risk for adults without diabetes, including hs-CRP and parental history.',
   category: 'Cardiology',
   fields: [
+    {
+      id: 'sex',
+      type: 'radio',
+      label: 'Sex',
+      options: [
+        { label: 'Male', value: 'male' },
+        { label: 'Female', value: 'female' }
+      ]
+    },
     {
       id: 'age',
       type: 'number',
       label: 'Age',
-      placeholder: 'Enter age (30-79)',
-      min: 30,
-      max: 79,
-      required: true
-    },
-    {
-      id: 'gender',
-      type: 'select',
-      label: 'Gender',
-      placeholder: 'Select gender',
-      options: [
-        { label: 'Male', value: 'male' },
-        { label: 'Female', value: 'female' }
-      ],
-      required: true
-    },
-    {
-      id: 'smoking',
-      type: 'radio',
-      label: 'Current Smoker',
-      options: [
-        { label: 'Yes', value: 'true' },
-        { label: 'No', value: 'false' }
-      ],
-      required: true
+      placeholder: 'Women 45+, men 50+',
+      unit: 'years',
+      keyboardType: 'number-pad'
     },
     {
       id: 'systolicBP',
       type: 'number',
-      label: 'Systolic BP',
-      placeholder: 'Enter systolic BP (mmHg)',
-      min: 80,
-      max: 200,
+      label: 'Systolic Blood Pressure',
+      placeholder: 'Enter systolic BP',
       unit: 'mmHg',
-      required: true
+      keyboardType: 'number-pad'
     },
     {
       id: 'totalCholesterol',
       type: 'number',
       label: 'Total Cholesterol',
-      placeholder: 'Enter total cholesterol (mg/dL)',
-      min: 100,
-      max: 400,
+      placeholder: 'Enter total cholesterol',
       unit: 'mg/dL',
-      required: true
+      keyboardType: 'decimal-pad'
     },
     {
       id: 'hdlCholesterol',
       type: 'number',
       label: 'HDL Cholesterol',
-      placeholder: 'Enter HDL cholesterol (mg/dL)',
-      min: 10,
-      max: 150,
+      placeholder: 'Enter HDL cholesterol',
       unit: 'mg/dL',
-      required: true
+      keyboardType: 'decimal-pad'
     },
     {
       id: 'hsCRP',
       type: 'number',
       label: 'hs-CRP',
-      placeholder: 'Enter hs-CRP (mg/L)',
-      min: 0.1,
-      max: 50,
-      step: 0.1,
+      placeholder: 'Enter hs-CRP',
       unit: 'mg/L',
-      required: true
+      keyboardType: 'decimal-pad'
+    },
+    {
+      id: 'smoker',
+      type: 'radio',
+      label: 'Current smoker',
+      options: yesNo
     },
     {
       id: 'familyHistory',
       type: 'radio',
-      label: 'Family History of Premature CVD',
-      placeholder: 'Heart attack or stroke in parent <60 years old',
-      options: [
-        { label: 'Yes', value: 'true' },
-        { label: 'No', value: 'false' }
-      ],
-      required: true
+      label: 'Parent had a heart attack before age 60',
+      options: yesNo
     }
   ],
-  validate: (values) => {
-    // Basic validation to ensure all required fields are filled
-    const requiredFields = [
-      'age', 'gender', 'smoking', 'systolicBP',
-      'totalCholesterol', 'hdlCholesterol', 'hsCRP', 'familyHistory'
-    ];
-    
-    for (const field of requiredFields) {
-      if (!values[field]) {
-        return { [field]: `Please fill in the ${field.replace(/([A-Z])/g, ' ').toLowerCase().trim()} field` };
-      }
+  validate: (values: CalculatorValues) => {
+    const errors: Record<string, string> = {};
+    const sex = values.sex;
+    const age = num(values.age);
+    const sbp = num(values.systolicBP);
+    const tc = num(values.totalCholesterol);
+    const hdl = num(values.hdlCholesterol);
+    const crp = num(values.hsCRP);
+
+    if (sex !== 'male' && sex !== 'female') {
+      errors.sex = 'Please select sex';
     }
-    
-    return null;
+    const minAge = sex === 'male' ? 50 : 45;
+    if (isNaN(age) || age < minAge || age > 99) {
+      errors.age = sex === 'male' || sex === 'female'
+        ? `Age must be between ${minAge} and 99 (the score was derived in ${sex === 'male' ? 'men aged 50' : 'women aged 45'} and over)`
+        : 'Age must be between 45 and 99';
+    }
+    if (isNaN(sbp) || sbp < 70 || sbp > 260) {
+      errors.systolicBP = 'Systolic BP must be between 70 and 260 mmHg';
+    }
+    if (isNaN(tc) || tc < 70 || tc > 500) {
+      errors.totalCholesterol = 'Total cholesterol must be between 70 and 500 mg/dL';
+    }
+    if (isNaN(hdl) || hdl < 10 || hdl > 200) {
+      errors.hdlCholesterol = 'HDL cholesterol must be between 10 and 200 mg/dL';
+    }
+    if (isNaN(crp) || crp <= 0 || crp > 50) {
+      errors.hsCRP = 'hs-CRP must be greater than 0 and at most 50 mg/L';
+    }
+    if (values.smoker !== 'yes' && values.smoker !== 'no') {
+      errors.smoker = 'Please answer the smoking question';
+    }
+    if (values.familyHistory !== 'yes' && values.familyHistory !== 'no') {
+      errors.familyHistory = 'Please answer the family history question';
+    }
+    return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values) => {
-    const age = parseInt(values.age);
-    const isMale = values.gender === 'male';
-    const isSmoker = values.smoking === 'true';
-    const systolicBP = parseFloat(values.systolicBP);
-    const totalChol = parseFloat(values.totalCholesterol);
-    const hdlChol = parseFloat(values.hdlCholesterol);
-    const hsCRP = parseFloat(values.hsCRP);
-    const hasFamilyHistory = values.familyHistory === 'true';
-    
-    // Reynolds Risk Score calculation based on published coefficients
-    // For women (Ridker et al., JAMA 2007)
-    let riskScore = 0;
-    
-    if (!isMale) {
-      // Women's model
-      const lnAge = Math.log(age);
-      const lnTotalChol = Math.log(totalChol);
-      const lnHdlChol = Math.log(hdlChol);
-      const lnSBP = Math.log(systolicBP);
-      const lnHsCRP = Math.log(hsCRP);
-      
-      // Base model terms
-      riskScore = -29.799 + (4.884 * lnAge) + 
-                 (13.54 * lnTotalChol) - 
-                 (13.578 * lnHdlChol) + 
-                 (1.889 * lnSBP) + 
-                 (0.533 * (isSmoker ? 1 : 0));
-      
-      // Additional terms for Reynolds Risk Score
-      riskScore += (1.169 * (hasFamilyHistory ? 1 : 0)) + 
-                  (0.107 * lnHsCRP) + 
-                  (4.459 * lnAge * lnHsCRP) - 
-                  (0.616 * lnTotalChol * lnAge);
+  calculate: (values: CalculatorValues) => {
+    const crp = num(values.hsCRP);
+    const risk = reynoldsRisk({
+      sex: values.sex === 'male' ? 'male' : 'female',
+      age: num(values.age),
+      systolicBP: num(values.systolicBP),
+      totalCholesterol: num(values.totalCholesterol),
+      hdlCholesterol: num(values.hdlCholesterol),
+      hsCRP: crp,
+      smoker: values.smoker === 'yes',
+      familyHistory: values.familyHistory === 'yes'
+    });
+
+    let band: string;
+    let status: CalculationStatus;
+    if (risk < 5) {
+      band = 'Low (<5%)';
+      status = 'success';
+    } else if (risk < 10) {
+      band = 'Low to moderate (5% to <10%)';
+      status = 'warning';
+    } else if (risk < 20) {
+      band = 'Moderate to high (10% to <20%)';
+      status = 'warning';
     } else {
-      // Men's model (simplified as full coefficients aren't publicly available)
-      // This is an approximation as the exact male coefficients aren't fully published
-      const lnAge = Math.log(age);
-      const lnTotalChol = Math.log(totalChol);
-      const lnHdlChol = Math.log(hdlChol);
-      const lnSBP = Math.log(systolicBP);
-      const lnHsCRP = Math.log(hsCRP);
-      
-      riskScore = -22.1 + (4.2 * lnAge) + 
-                 (14.2 * lnTotalChol) - 
-                 (14.2 * lnHdlChol) + 
-                 (1.7 * lnSBP) + 
-                 (0.7 * (isSmoker ? 1 : 0)) +
-                 (0.8 * (hasFamilyHistory ? 1 : 0)) +
-                 (0.1 * lnHsCRP);
+      band = 'High (≥20%)';
+      status = 'danger';
     }
-    
-    // Convert to probability (0-1)
-    let riskPercent = 0;
-    if (isMale) {
-      // Baseline survival for men (S0(t) from the paper)
-      const baselineSurvival = 0.9773;
-      riskPercent = (1 - Math.pow(baselineSurvival, Math.exp(riskScore))) * 100;
-    } else {
-      // Baseline survival for women (S0(t) from the paper)
-      const baselineSurvival = 0.9835;
-      riskPercent = (1 - Math.pow(baselineSurvival, Math.exp(riskScore))) * 100;
+
+    const notes = [
+      `10-year risk of cardiovascular disease: ${risk.toFixed(1)}%`,
+      `Risk band: ${band}`,
+      '',
+      'For adults without diabetes or known cardiovascular disease.'
+    ];
+    if (crp >= 10) {
+      notes.push('hs-CRP of 10 mg/L or more may reflect acute inflammation; consider repeating the test.');
     }
-    
-    // Cap the risk between 0.1% and 99.9%
-    riskPercent = Math.max(0.1, Math.min(99.9, riskPercent));
-    
-    // Interpretation
-    let interpretation = '';
-    if (riskPercent < 5) {
-      interpretation = 'Low risk';
-    } else if (riskPercent < 10) {
-      interpretation = 'Moderate risk';
-    } else if (riskPercent < 20) {
-      interpretation = 'High risk';
-    } else {
-      interpretation = 'Very high risk';
-    }
-    
-    // Calculate risk reduction with optimal lifestyle changes
-    let riskReduction = 0;
-    if (isSmoker) riskReduction += 15;  // Quitting smoking
-    if (systolicBP > 120) riskReduction += 10;  // BP control
-    if (totalChol > 200) riskReduction += 10;  // Cholesterol management
-    
-    const reducedRisk = Math.max(0.1, riskPercent * (1 - (riskReduction / 100)));
-    
+
     return {
-      result: parseFloat(riskPercent.toFixed(1)),
-      status: riskPercent < 5 ? 'success' : riskPercent < 10 ? 'warning' : 'danger',
-      interpretation: `10-year CVD risk: ${riskPercent.toFixed(1)}% - ${interpretation}`,
-      resultDetails: [
-        { label: '10-Year Risk', value: `${riskPercent.toFixed(1)}%` },
-        { label: 'Risk Level', value: interpretation },
-        { label: 'Potential Risk Reduction', value: `${riskReduction}% with lifestyle changes` },
-        { label: 'Reduced Risk', value: `${reducedRisk.toFixed(1)}% with optimal management` }
-      ]
+      result: Math.round(risk * 10) / 10,
+      status,
+      interpretation: notes.join('\n')
     };
   },
-  formula: `The Reynolds Risk Score is calculated using the following formula for women:
-
-For women:
-1. Calculate the linear predictor (LP):
-   LP = -29.799 + 
-        4.884 × ln(age) + 
-        13.54 × ln(total cholesterol) - 
-        13.578 × ln(HDL cholesterol) + 
-        1.889 × ln(systolic BP) + 
-        0.533 × (if current smoker) +
-        1.169 × (if family history of premature CVD) +
-        0.107 × ln(hs-CRP) +
-        4.459 × ln(age) × ln(hs-CRP) -
-        0.616 × ln(total cholesterol) × ln(age)
-
-2. Calculate 10-year risk:
-   Risk = 1 - S₀(t)^exp(LP)
-   Where S₀(t) is the baseline survival rate (0.9835 for women)
-
-For men (simplified model):
-The calculation follows a similar approach with different coefficients and baseline survival rate (0.9773).
-
-Risk Categories:
-- <5%: Low risk
-- 5-10%: Moderate risk
-- 10-20%: High risk
-- >20%: Very high risk
-
-Note: The full coefficients for men are not publicly available, so the male calculation is an approximation.`,
+  formula: '10-year risk (%) = [1 − S₀^exp(B − constant)] × 100\n\n' +
+    'Women (Ridker 2007): S₀ = 0.98634, constant = 22.325\n' +
+    'B = 0.0799 × age + 3.137 × ln(SBP) + 0.180 × ln(hs-CRP) + 1.382 × ln(total cholesterol) − 1.172 × ln(HDL) + 0.818 (if current smoker) + 0.438 (if parental MI before 60)\n\n' +
+    'Men (Ridker 2008): S₀ = 0.8990, constant = 33.097\n' +
+    'B = 4.385 × ln(age) + 2.607 × ln(SBP) + 0.963 × ln(total cholesterol) − 0.772 × ln(HDL) + 0.405 (if current smoker) + 0.102 × ln(hs-CRP) + 0.541 (if parental MI before 60)\n\n' +
+    'Units: SBP in mmHg, cholesterol in mg/dL, hs-CRP in mg/L. The women\'s model adds 0.134 × HbA1c for women with diabetes; this calculator is for people without diabetes.',
   references: [
     'Ridker PM, Buring JE, Rifai N, Cook NR. Development and validation of improved algorithms for the assessment of global cardiovascular risk in women: the Reynolds Risk Score. JAMA. 2007;297(6):611-619.',
     'Ridker PM, Paynter NP, Rifai N, Gaziano JM, Cook NR. C-reactive protein and parental history improve global cardiovascular risk prediction: the Reynolds Risk Score for men. Circulation. 2008;118(22):2243-2251.'
   ],
   resultUnit: '%'
 };
+
+export default reynoldsConfig;

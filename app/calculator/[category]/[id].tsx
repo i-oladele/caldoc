@@ -62,8 +62,6 @@ export default function CalculatorScreen() {
             require('@/app/calculator/config/categories/critical-care/lactate-clearance'),
           'critical-care/shock-index': () => 
             require('@/app/calculator/config/categories/critical-care/shock-index'),
-          'critical-care/shock-volume': () => 
-            require('@/app/calculator/config/categories/critical-care/shock-volume'),
           'critical-care/sofa': () => 
             require('@/app/calculator/config/categories/critical-care/sofa'),
           
@@ -86,17 +84,11 @@ export default function CalculatorScreen() {
             require('@/app/calculator/config/categories/hematology/hematocrit'),
           'hematology/wells-dvt': () => 
             require('@/app/calculator/config/categories/hematology/wells-dvt'),
-          'hematology/warfarin-dose': () => 
-            require('@/app/calculator/config/categories/hematology/warfarin-dose'),
-          'hematology/wells-dvt': () => 
-            require('@/app/calculator/config/categories/hematology/wells-dvt'),
           
 
           //Hepatology
           'hepatology/child-pugh': () => 
             require('@/app/calculator/config/categories/hepatology/child-pugh'),
-          'hepatology/alp-ratio': () => 
-            require('@/app/calculator/config/categories/hepatology/alp-ratio'),
           'hepatology/meld': () => 
             require('@/app/calculator/config/categories/hepatology/meld'),
 
@@ -163,10 +155,6 @@ export default function CalculatorScreen() {
             require('@/app/calculator/config/categories/respiratory/oxygenation-index'),
           'respiratory/p50': () => 
             require('@/app/calculator/config/categories/respiratory/p50'),
-          'respiratory/tcpo2-pao2': () => 
-            require('@/app/calculator/config/categories/respiratory/tcpo2-pao2'),
-          'respiratory/tcpo2': () => 
-            require('@/app/calculator/config/categories/respiratory/tcpo2'),
           'respiratory/tidal-volume': () => 
             require('@/app/calculator/config/categories/respiratory/tidal-volume'),
           

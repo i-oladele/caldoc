@@ -104,9 +104,7 @@ export const gestationalAgeConfig: CalculatorConfig = {
   },
   formula: 'GA = (Current Date - LMP) / 7\nEDD = LMP + 280 days',
   references: [
-    'American College of Obstetricians and Gynecologists. Methods for Estimating Due Date.',
-    'World Health Organization. Pregnancy Dating and Assessment.',
-    'Journal of Obstetrics and Gynecology. Gestational Age Calculation Methods.'
+    'American College of Obstetricians and Gynecologists. Committee Opinion No 700: Methods for Estimating the Due Date. Obstet Gynecol. 2017;129(5):e150-e154.'
   ],
   resultUnit: 'weeks'
 };

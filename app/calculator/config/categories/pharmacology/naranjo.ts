@@ -1,179 +1,98 @@
-import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues, InputField } from '@/app/calculator/config/calculator';
+
+type Answer = 'yes' | 'no' | 'unknown';
+
+interface NaranjoQuestion {
+  id: string;
+  text: string;
+  yes: number;
+  no: number;
+}
+
+/** The ten questions of the Naranjo scale with their published scores ("Do not know" always scores 0). */
+export const NARANJO_QUESTIONS: NaranjoQuestion[] = [
+  { id: 'q1', text: 'Are there previous conclusive reports on this reaction?', yes: 1, no: 0 },
+  { id: 'q2', text: 'Did the adverse event appear after the suspected drug was administered?', yes: 2, no: -1 },
+  { id: 'q3', text: 'Did the adverse reaction improve when the drug was discontinued or a specific antagonist was administered?', yes: 1, no: 0 },
+  { id: 'q4', text: 'Did the adverse reaction reappear when the drug was readministered?', yes: 2, no: -1 },
+  { id: 'q5', text: 'Are there alternative causes (other than the drug) that could on their own have caused the reaction?', yes: -1, no: 2 },
+  { id: 'q6', text: 'Did the reaction reappear when a placebo was given?', yes: -1, no: 1 },
+  { id: 'q7', text: 'Was the drug detected in the blood (or other fluids) in concentrations known to be toxic?', yes: 1, no: 0 },
+  { id: 'q8', text: 'Was the reaction more severe when the dose was increased, or less severe when the dose was decreased?', yes: 1, no: 0 },
+  { id: 'q9', text: 'Did the patient have a similar reaction to the same or similar drugs in any previous exposure?', yes: 1, no: 0 },
+  { id: 'q10', text: 'Was the adverse event confirmed by any objective evidence?', yes: 1, no: 0 },
+];
+
+const answerOf = (value: CalculatorValues[string]): Answer =>
+  value === 'yes' || value === 'no' ? value : 'unknown';
+
+const fields: InputField[] = NARANJO_QUESTIONS.map((q, index) => ({
+  id: q.id,
+  type: 'radio',
+  label: `${index + 1}. ${q.text}`,
+  options: [
+    { label: `Yes (${q.yes > 0 ? '+' : ''}${q.yes})`, value: 'yes' },
+    { label: `No (${q.no > 0 ? '+' : ''}${q.no})`, value: 'no' },
+    { label: 'Do not know (0)', value: 'unknown' }
+  ]
+}));
 
 export const naranjoConfig: CalculatorConfig = {
   id: 'naranjo',
   name: 'Naranjo ADR Probability Scale',
-  description: 'Assesses the probability of whether an adverse drug reaction (ADR) is actually due to the drug rather than other factors.',
+  description: 'Estimates how likely it is that an adverse event was caused by a drug rather than other factors.',
   category: 'Pharmacology',
-  fields: [
-    { 
-      id: 'known_reaction',
-      label: 'Are there previous conclusive reports on this reaction?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'previous_reaction',
-      label: 'Did the adverse event appear after the suspected drug was administered?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'epidemiological',
-      label: 'Did the adverse reaction improve when the drug was discontinued or a specific antagonist was administered?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'exclusion',
-      label: 'Did the reaction reappear when the drug was readministered?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'occurrence',
-      label: 'Are there alternative causes that could have caused the reaction?',
-      type: 'checkbox',
-      // This is a negatively phrased question - will be handled in calculation
-      unit: 'points'
-    },
-    { 
-      id: 'challenge',
-      label: 'Did the reaction reappear when a placebo was given?',
-      type: 'checkbox',
-      // This is a negatively phrased question - will be handled in calculation
-      unit: 'points'
-    },
-    { 
-      id: 'dose_response',
-      label: 'Was the drug detected in blood or other fluids in concentrations known to be toxic?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'plausibility',
-      label: 'Was the reaction more severe when the dose was increased or less severe when the dose was decreased?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'previous_exposure',
-      label: 'Did the patient have a similar reaction to the same or similar drugs in any previous exposure?',
-      type: 'checkbox',
-      unit: 'points'
-    },
-    { 
-      id: 'objective_evidence',
-      label: 'Was the adverse event confirmed by any objective evidence?',
-      type: 'checkbox',
-      unit: 'points'
-    }
-  ],
-  validate: (values: CalculatorValues) => {
-    // No validation needed for checkboxes
-    return null;
-  },
+  fields,
+  validate: () => null,
   calculate: (values: CalculatorValues) => {
-    // Convert values to boolean - handles both string 'true'/'false' and boolean values
-    const getBoolValue = (val: any): boolean => {
-      if (typeof val === 'boolean') return val;
-      if (typeof val === 'string') return val.toLowerCase() === 'true';
-      return false;
-    };
-    
-    const knownReaction = getBoolValue(values['known_reaction']);          // Q1
-    const previousReaction = getBoolValue(values['previous_reaction']);    // Q2
-    const dechallenge = getBoolValue(values['epidemiological']);           // Q3
-    const rechallenge = getBoolValue(values['exclusion']);                 // Q4
-    const altCauses = getBoolValue(values['occurrence']);                  // Q5 (negative score)
-    const placeboResponse = getBoolValue(values['challenge']);             // Q6 (negative score)
-    const drugLevels = getBoolValue(values['dose_response']);              // Q7
-    const doseResponse = getBoolValue(values['plausibility']);             // Q8
-    const previousExposure = getBoolValue(values['previous_exposure']);    // Q9
-    const objectiveEvidence = getBoolValue(values['objective_evidence']);  // Q10
-    
-    // Initialize score
     let score = 0;
-    
-    // Q1: Previous conclusive reports on this reaction (+1 if checked)
-    if (knownReaction) score += 1;
-    
-    // Q2: Event appeared after drug was administered (+2 if checked)
-    if (previousReaction) score += 2;
-    
-    // Q3: Reaction improved when drug was discontinued (+1 if checked)
-    if (dechallenge) score += 1;
-    
-    // Q4: Reaction reappeared when drug was readministered (+2 if checked)
-    if (rechallenge) score += 2;
-    
-    // Q5: Alternative causes that could have caused the reaction (-1 if checked)
-    if (altCauses) score -= 1;
-    
-    // Q6: Reaction reappeared when placebo was given (-1 if checked)
-    if (placeboResponse) score -= 1;
-    
-    // Q7: Drug detected in toxic concentrations (+1 if checked)
-    if (drugLevels) score += 1;
-    
-    // Q8: Reaction more severe with higher dose or less severe with lower dose (+1 if checked)
-    if (doseResponse) score += 1;
-    
-    // Q9: Similar reaction in previous exposure (+1 if checked)
-    if (previousExposure) score += 1;
-    
-    // Q10: Confirmed by objective evidence (+1 if checked)
-    if (objectiveEvidence) score += 1;
-    
-    // Ensure score is not negative (minimum possible score is -2 if only Q5 and Q6 are checked)
-    score = Math.max(0, score);
-    
-    let interpretation = '';
-    let status: CalculationStatus = 'success';
-    
-    // Interpret the score according to Naranjo scale
+    let unanswered = 0;
+    for (const q of NARANJO_QUESTIONS) {
+      const answer = answerOf(values[q.id]);
+      if (values[q.id] === undefined || values[q.id] === '') unanswered += 1;
+      if (answer === 'yes') score += q.yes;
+      if (answer === 'no') score += q.no;
+    }
+
+    let category: string;
+    let status: CalculationStatus;
     if (score >= 9) {
-      interpretation = 'Definite adverse drug reaction (Score ≥ 9)';
+      category = 'Definite adverse drug reaction (≥9)';
       status = 'danger';
     } else if (score >= 5) {
-      interpretation = 'Probable adverse drug reaction (Score 5-8)';
+      category = 'Probable adverse drug reaction (5–8)';
       status = 'danger';
     } else if (score >= 1) {
-      interpretation = 'Possible adverse drug reaction (Score 1-4)';
+      category = 'Possible adverse drug reaction (1–4)';
       status = 'warning';
     } else {
-      interpretation = 'Doubtful adverse drug reaction (Score 0)';
+      category = 'Doubtful adverse drug reaction (≤0)';
       status = 'success';
     }
 
-    return {
-      result: score,
-      interpretation: `${interpretation} (Score: ${score})`,
-      status
-    };
+    const lines = [`Naranjo score: ${score}`, category];
+    if (unanswered > 0) {
+      lines.push('', `${unanswered} question${unanswered === 1 ? ' was' : 's were'} left blank and scored as "Do not know" (0).`);
+    }
+
+    return { result: score, status, interpretation: lines.join('\n') };
   },
-  formula: 'Naranjo ADR Probability Scale (Score range: 0-13)\n\n' +
-           'Scoring:\n' +
-           '1. Previous conclusive reports for this reaction: +1 if checked\n' +
-           '2. Adverse event occurred after drug administration: +2 if checked\n' +
-           '3. Reaction improved after drug discontinuation/antagonist: +1 if checked\n' +
-           '4. Reaction reappeared after re-administration: +2 if checked\n' +
-           '5. Alternative causes could explain reaction: -1 if checked\n' +
-           '6. Reaction reappeared with placebo: -1 if checked\n' +
-           '7. Drug level in toxic range: +1 if checked\n' +
-           '8. Reaction worsened with dose increase/improved with decrease: +1 if checked\n' +
-           '9. Previous similar reaction to same/related drug: +1 if checked\n' +
-           '10. Adverse event confirmed by objective evidence: +1 if checked\n\n' +
-           'Interpretation:\n' +
-           '• Score 0: Doubtful\n' +
-           '• Score 1-4: Possible\n' +
-           '• Score 5-8: Probable\n' +
-           '• Score ≥9: Definite\n\n' +
-           'Note: Unchecked boxes contribute 0 points',
+  formula: 'Each question is answered Yes, No or Do not know ("Do not know" scores 0):\n' +
+           '1. Previous conclusive reports: Yes +1, No 0\n' +
+           '2. Event appeared after the drug was given: Yes +2, No −1\n' +
+           '3. Improved when the drug was stopped or an antagonist given: Yes +1, No 0\n' +
+           '4. Reappeared when the drug was readministered: Yes +2, No −1\n' +
+           '5. Alternative causes could have caused the reaction: Yes −1, No +2\n' +
+           '6. Reappeared with placebo: Yes −1, No +1\n' +
+           '7. Drug detected in toxic concentrations: Yes +1, No 0\n' +
+           '8. Dose-response relationship: Yes +1, No 0\n' +
+           '9. Similar reaction on previous exposure: Yes +1, No 0\n' +
+           '10. Confirmed by objective evidence: Yes +1, No 0\n\n' +
+           'Total score −4 to 13: ≥9 definite, 5–8 probable, 1–4 possible, ≤0 doubtful.',
   references: [
-    'Naranjo CA, et al. A method for estimating the probability of adverse drug reactions.',
-    'Clinical Pharmacology & Therapeutics. Adverse Drug Reaction Probability Scale.',
-    'Drug Safety. Assessment of Adverse Drug Reactions.'
+    'Naranjo CA, Busto U, Sellers EM, et al. A method for estimating the probability of adverse drug reactions. Clin Pharmacol Ther. 1981;30(2):239-245.'
   ],
-  resultUnit: 'points (0-10)'
+  resultUnit: 'points'
 };
+
+export default naranjoConfig;

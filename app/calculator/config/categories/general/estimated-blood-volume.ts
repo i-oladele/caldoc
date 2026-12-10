@@ -55,8 +55,7 @@ export const estimatedBloodVolumeConfig: CalculatorConfig = {
   },
   formula: 'EBV = Weight (kg) × Blood Volume Constant\n  • Male: 75 mL/kg\n  • Female: 65 mL/kg',
   references: [
-    'Nadler SB, Hidalgo JH, Bloch T. Prediction of blood volume in normal human adults.',
-    'Surgery. 1962;51(2):224-232.',
-    'American Society of Anesthesiologists. Practice guidelines for perioperative blood management.'
+    'Nadler SB, Hidalgo JH, Bloch T. Prediction of blood volume in normal human adults. Surgery. 1962;51(2):224-232.',
+    'American Society of Anesthesiologists Task Force on Perioperative Blood Management. Practice guidelines for perioperative blood management: an updated report. Anesthesiology. 2015;122(2):241-275.'
   ]
 };

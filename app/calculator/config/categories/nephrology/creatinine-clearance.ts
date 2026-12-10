@@ -188,9 +188,7 @@ export const creatinineClearanceConfig: CalculatorConfig = {
   },
   formula: 'Cockcroft-Gault Equation:\nFor mg/dL:\n  Male: CCr = (140 - Age) × Weight / (72 × SCr)\n  Female: CCr = (140 - Age) × Weight × 0.85 / (72 × SCr)\n\nFor µmol/L:\n  Male: CCr = (140 - Age) × Weight × 1.23 / SCr\n  Female: CCr = (140 - Age) × Weight × 1.04 / SCr',
   references: [
-    'Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine.',
-    'American Journal of Kidney Diseases. Creatinine Clearance Estimation.',
-    'Journal of the American Society of Nephrology. Renal Function Assessment.'
+    'Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine. Nephron. 1976;16(1):31-41.'
   ],
   resultUnit: 'mL/min'
 };

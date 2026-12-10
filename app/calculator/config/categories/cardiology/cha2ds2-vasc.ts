@@ -1,170 +1,116 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+
+const checkbox = (id: string, label: string) => ({
+  id,
+  type: 'checkbox' as const,
+  label,
+});
 
 export const cha2ds2VascConfig: CalculatorConfig = {
   id: 'cha2ds2-vasc',
-  name: 'CHA2DS2-VASc Score',
-  description: 'Assesses stroke risk in patients with atrial fibrillation.',
+  name: 'CHA₂DS₂-VASc Score',
+  description: 'Estimates stroke risk in atrial fibrillation to guide oral anticoagulation.',
   category: 'Cardiology',
   fields: [
     {
-      id: 'congestiveHF',
-      type: 'checkbox',
-      label: 'Congestive heart failure/LV dysfunction',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
-    },
-    {
-      id: 'hypertension',
-      type: 'checkbox',
-      label: 'Hypertension (or treated hypertension)',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
+      id: 'sex',
+      type: 'radio',
+      label: 'Sex',
+      options: [
+        { label: 'Male', value: 'male' },
+        { label: 'Female', value: 'female' }
+      ]
     },
     {
       id: 'ageGroup',
       type: 'radio',
-      label: 'Age Group',
+      label: 'Age',
       options: [
         { label: '<65 years', value: 'under65' },
-        { label: '65-74 years', value: '65to74' },
+        { label: '65–74 years', value: '65to74' },
         { label: '≥75 years', value: '75plus' }
-      ],
-      required: true
+      ]
     },
-    {
-      id: 'diabetes',
-      type: 'checkbox',
-      label: 'Diabetes mellitus',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
-    },
-    {
-      id: 'strokeTIA',
-      type: 'checkbox',
-      label: 'Stroke/TIA/thromboembolism',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
-    },
-    {
-      id: 'vascularDisease',
-      type: 'checkbox',
-      label: 'Vascular disease (prior MI, PAD, or aortic plaque)',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
-    },
-    {
-      id: 'female',
-      type: 'checkbox',
-      label: 'Female sex (but not a risk factor if female <65 and no other risk factors)',
-      placeholder: '',
-      unit: '',
-      keyboardType: 'default'
-    }
+    checkbox('congestiveHF', 'Congestive heart failure or LV dysfunction'),
+    checkbox('hypertension', 'Hypertension (or on treatment)'),
+    checkbox('diabetes', 'Diabetes mellitus'),
+    checkbox('strokeTIA', 'Prior stroke, TIA or thromboembolism'),
+    checkbox('vascularDisease', 'Vascular disease (prior MI, peripheral artery disease or aortic plaque)')
   ],
-  validate: (values: { [key: string]: string | boolean }) => {
-    if (values.ageGroup === undefined) {
-      return { ageGroup: 'Please select an age group' };
+  validate: (values: CalculatorValues) => {
+    const errors: Record<string, string> = {};
+    if (values.sex !== 'male' && values.sex !== 'female') {
+      errors.sex = 'Please select sex';
     }
-    return null;
+    if (!['under65', '65to74', '75plus'].includes(String(values.ageGroup ?? ''))) {
+      errors.ageGroup = 'Please select an age group';
+    }
+    return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values: { [key: string]: string | boolean }) => {
-    let score = 0;
-    // Calculate score based on risk factors
-    if (values.congestiveHF) score += 1;
-    if (values.hypertension) score += 1;
-    if (values.diabetes) score += 1;
-    if (values.strokeTIA) score += 2;
-    if (values.vascularDisease) score += 1;
-    
-    // Handle age group scoring
-    if (values.ageGroup === '65to74') {
-      score += 1;
-    } else if (values.ageGroup === '75plus') {
-      score += 2;
-    }
+  calculate: (values: CalculatorValues) => {
+    const female = values.sex === 'female';
 
-    // Special case for female sex (only counts if other risk factors present)
-    if (values.female === true && score === 1) {
-      // If female is the only risk factor, it doesn't count
-      if (values.ageGroup !== '65to74') {
-        score = 0;
-      }
-    }
+    // CHA2DS2-VA: every item except sex (2024 ESC guideline)
+    let va = 0;
+    if (values.congestiveHF === true) va += 1;
+    if (values.hypertension === true) va += 1;
+    if (values.diabetes === true) va += 1;
+    if (values.strokeTIA === true) va += 2;
+    if (values.vascularDisease === true) va += 1;
+    if (values.ageGroup === '65to74') va += 1;
+    if (values.ageGroup === '75plus') va += 2;
 
-    // Determine risk level, recommendation, and annual stroke risk
-    let interpretation, recommendation, annualRisk, riskLevel;
-    
-    if (score === 0) {
-      riskLevel = 'Low';
-      interpretation = 'Very low risk of stroke';
-      annualRisk = '0-0.2%';
-      recommendation = 'No antithrombotic therapy needed';
-    } else if (score === 1) {
-      riskLevel = 'Low-Moderate';
-      interpretation = 'Low to moderate risk of stroke';
-      annualRisk = '1.3%';
-      recommendation = 'Consider antithrombotic therapy (aspirin or oral anticoagulation)';
-    } else if (score === 2) {
-      riskLevel = 'Moderate';
-      interpretation = 'Moderate risk of stroke';
-      annualRisk = '2.2%';
-      recommendation = 'Consider oral anticoagulation (warfarin or DOAC)';
-    } else if (score === 3) {
-      riskLevel = 'High';
-      interpretation = 'High risk of stroke';
-      annualRisk = '3.2%';
-      recommendation = 'Oral anticoagulation recommended (warfarin or DOAC)';
-    } else if (score === 4) {
-      riskLevel = 'High';
-      interpretation = 'High risk of stroke';
-      annualRisk = '4.0-5.9%';
-      recommendation = 'Oral anticoagulation recommended (warfarin or DOAC)';
+    const score = va + (female ? 1 : 0);
+
+    // Sex-specific thresholds (2020 ESC; 2023 ACC/AHA/ACCP/HRS): female sex is a risk
+    // modifier, so a woman's score is compared with a man's score plus one.
+    const nonSexScore = va;
+    let level: string;
+    let recommendation: string;
+    let status: CalculationStatus;
+    if (nonSexScore === 0) {
+      level = 'Low risk';
+      recommendation = 'Oral anticoagulation is not recommended for stroke prevention.';
+      status = 'success';
+    } else if (nonSexScore === 1) {
+      level = 'Intermediate risk';
+      recommendation = 'Oral anticoagulation should be considered, weighing bleeding risk and patient preference.';
+      status = 'warning';
     } else {
-      riskLevel = 'Very High';
-      interpretation = 'Very high risk of stroke';
-      annualRisk = '6.7-15.2%';
-      recommendation = 'Oral anticoagulation strongly recommended (warfarin or DOAC)';
+      level = 'High risk';
+      recommendation = 'Oral anticoagulation is recommended (a DOAC is preferred over warfarin in eligible patients).';
+      status = 'danger';
     }
 
     return {
       result: score,
-      interpretation: `CHA2DS2-VASc Score: ${score} (${riskLevel} Risk)\n` +
-        `• Risk Level: ${riskLevel}\n` +
-        `• Interpretation: ${interpretation}\n` +
-        `• Annual Stroke Risk: ${annualRisk}\n` +
-        `• Recommendation: ${recommendation}`,
-      status: score >= 3 ? 'danger' : score >= 1 ? 'warning' : 'success'
+      status,
+      interpretation:
+        `CHA₂DS₂-VASc: ${score} (${level})\n` +
+        `CHA₂DS₂-VA (without sex): ${va}\n\n` +
+        `${recommendation}\n` +
+        'Also assess bleeding risk and address modifiable bleeding risk factors.'
     };
   },
-  formula: 'CHA2DS2-VASc Score:\n' +
-    '• Congestive heart failure/LV dysfunction: +1\n' +
+  formula: 'CHA₂DS₂-VASc:\n' +
+    '• Congestive heart failure / LV dysfunction: +1\n' +
     '• Hypertension: +1\n' +
-    '• Age 65-74 years: +1\n' +
     '• Age ≥75 years: +2\n' +
     '• Diabetes mellitus: +1\n' +
-    '• Stroke/TIA/thromboembolism: +2\n' +
+    '• Stroke, TIA or thromboembolism: +2\n' +
     '• Vascular disease: +1\n' +
-    '• Female sex: +1 (only if other risk factors present)\n\n' +
-    'Score Interpretation and Annual Stroke Risk:\n' +
-    '• 0: Low risk (0-0.2% annual stroke risk)\n' +
-    '• 1: Low-moderate risk (1.3% annual stroke risk)\n' +
-    '• 2: Moderate risk (2.2% annual stroke risk)\n' +
-    '• 3: High risk (3.2% annual stroke risk)\n' +
-    '• 4: High risk (4.0-5.9% annual stroke risk)\n' +
-    '• ≥5: Very high risk (6.7-15.2% annual stroke risk)\n\n' +
-    'Recommendations:\n' +
-    '• Score 0: No antithrombotic therapy needed\n' +
-    '• Score 1: Consider antithrombotic therapy\n' +
-    '• Score ≥2: Oral anticoagulation recommended',
+    '• Age 65–74 years: +1\n' +
+    '• Sex category (female): +1\n\n' +
+    'Interpretation (2020 ESC; 2023 ACC/AHA/ACCP/HRS):\n' +
+    '• Men 0, women 1: low risk, anticoagulation not recommended\n' +
+    '• Men 1, women 2: anticoagulation should be considered\n' +
+    '• Men ≥2, women ≥3: anticoagulation recommended\n\n' +
+    'The 2024 ESC guideline uses CHA₂DS₂-VA, which drops the sex item and applies the same thresholds to everyone: 0 not recommended, 1 consider, ≥2 recommended. Both scores are shown.',
   references: [
-    'European Heart Journal. 2020 ESC Guidelines for the diagnosis and management of atrial fibrillation.',
-    'Chest. 2018;154(5):1121-1201. doi:10.1016/j.chest.2018.07.040',
-    'Circulation. 2019;140(2):e125-e151. doi:10.1161/CIR.0000000000000665'
+    'Lip GY, Nieuwlaat R, Pisters R, Lane DA, Crijns HJ. Refining clinical risk stratification for predicting stroke and thromboembolism in atrial fibrillation using a novel risk factor-based approach: the Euro Heart Survey on atrial fibrillation. Chest. 2010;137(2):263-272.',
+    'Hindricks G, Potpara T, Dagres N, et al. 2020 ESC Guidelines for the diagnosis and management of atrial fibrillation developed in collaboration with the European Association for Cardio-Thoracic Surgery (EACTS). Eur Heart J. 2021;42(5):373-498.',
+    'Joglar JA, Chung MK, Armbruster AL, et al. 2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation. Circulation. 2024;149(1):e1-e156.',
+    'Van Gelder IC, Rienstra M, Bunting KV, et al. 2024 ESC Guidelines for the management of atrial fibrillation developed in collaboration with the European Association for Cardio-Thoracic Surgery (EACTS). Eur Heart J. 2024;45(36):3314-3414.'
   ],
   resultUnit: 'points'
 };

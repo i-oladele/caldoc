@@ -111,9 +111,8 @@ export const estimatedBloodLossConfig: CalculatorConfig = {
   },
   formula: 'EBL = (Weight × Blood Volume) × (Hct_initial - Hct_final) / ((Hct_initial + Hct_final) / 2)',
   references: [
-    'Gross JB. Estimating allowable blood loss: corrected for dilution.',
-    'Anesthesiology. 1983;58(3):277-280.',
-    'American Society of Anesthesiologists. Practice guidelines for perioperative blood management.'
+    'Gross JB. Estimating allowable blood loss: corrected for dilution. Anesthesiology. 1983;58(3):277-280.',
+    'American Society of Anesthesiologists Task Force on Perioperative Blood Management. Practice guidelines for perioperative blood management: an updated report. Anesthesiology. 2015;122(2):241-275.'
   ],
   resultUnit: 'ml'
 };

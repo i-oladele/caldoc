@@ -61,11 +61,7 @@ export const gravityInfusionConfig: CalculatorConfig = {
     };
   },
   formula: 'Flow Rate (gtt/min) = (Volume (mL) × Drop Factor (gtt/mL)) / Time (minutes)',
-  references: [
-    'Infusion Nurses Society. Infusion Therapy Standards of Practice.',
-    'The Royal Children\'s Hospital Melbourne. Clinical Guidelines - IV Fluids',
-    'American Society of Health-System Pharmacists. IV Medication Safety Guidelines.'
-  ],
+  references: [],
   resultUnit: 'gtt/min'
 };
 

@@ -84,9 +84,7 @@ export const tidalVolumeConfig: CalculatorConfig = {
   },
   formula: 'Tidal Volume = IBW × (6-8 mL/kg)\nwhere IBW (kg) = 50 + 2.3 × (height in inches - 60) for males\nor 45.5 + 2.3 × (height in inches - 60) for females',
   references: [
-    'New England Journal of Medicine. Ventilation with Lower Tidal Volumes.',
-    'American Journal of Respiratory and Critical Care Medicine. Mechanical Ventilation Guidelines.',
-    'Critical Care Medicine. ARDS Network Recommendations.'
+    'Acute Respiratory Distress Syndrome Network. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and the acute respiratory distress syndrome. N Engl J Med. 2000;342(18):1301-1308.'
   ],
   resultUnit: 'mL'
 };

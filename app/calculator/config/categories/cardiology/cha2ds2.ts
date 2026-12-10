@@ -2,8 +2,8 @@ import { CalculatorConfig } from '@/app/calculator/config/calculator';
 
 export const cha2ds2Config: CalculatorConfig = {
   id: 'cha2ds2',
-  name: 'CHA2DS2 Score (without VASc)',
-  description: 'Stroke risk assessment for atrial fibrillation patients without VASc components.',
+  name: 'CHADS₂ Score',
+  description: 'Older stroke risk score for atrial fibrillation (Gage 2001), superseded by CHA₂DS₂-VASc for anticoagulation decisions.',
   category: 'Cardiology',
   fields: [
     {
@@ -88,44 +88,21 @@ export const cha2ds2Config: CalculatorConfig = {
       riskFactors.push('Prior stroke/TIA/thromboembolism');
     }
     
-    // Determine risk level, recommendation, and status
-    let riskLevel, recommendation, status: 'success' | 'warning' | 'danger';
-    if (score === 0) {
-      riskLevel = 'Low';
-      status = 'success';
-      recommendation = 'No antithrombotic therapy needed';
-    } else if (score === 1) {
-      riskLevel = 'Low-Moderate';
-      status = 'warning';
-      recommendation = 'Consider antithrombotic therapy (aspirin or oral anticoagulation)';
-    } else if (score === 2) {
-      riskLevel = 'Moderate-High';
-      status = 'warning';
-      recommendation = 'Consider oral anticoagulation (warfarin or DOAC)';
-    } else {
-      riskLevel = 'High';
-      status = 'danger';
-      recommendation = 'Oral anticoagulation recommended (warfarin or DOAC)';
-    }
-    
-    // Calculate annual stroke risk percentage based on score
-    const strokeRisk = [
-      0,  // 0 points
-      1.9, // 1 point
-      2.8, // 2 points
-      4.0, // 3 points
-      5.9, // 4 points
-      8.5, // 5 points
-      12.5 // 6+ points
-    ][Math.min(score, 6)] || 12.5;
-    
+    // Stroke rate per 100 patient-years without antithrombotic therapy (Gage et al., JAMA 2001)
+    const strokeRate = [1.9, 2.8, 4.0, 5.9, 8.5, 12.5, 18.2][Math.min(score, 6)];
+    const status: 'success' | 'warning' | 'danger' = score === 0 ? 'success' : score <= 2 ? 'warning' : 'danger';
+
     return {
       result: score,
       status,
-      interpretation: `CHA2DS2 Score: ${score} (${riskLevel} risk)\nAnnual stroke risk: ~${strokeRisk}%\nRecommendation: ${recommendation}\n\nRisk factors: ${riskFactors.length > 0 ? riskFactors.join(', ') : 'None'}`
+      interpretation:
+        `CHADS₂ score: ${score}\n` +
+        `Stroke rate without antithrombotic therapy: ${strokeRate.toFixed(1)} per 100 patient-years (Gage 2001)\n\n` +
+        `Risk factors: ${riskFactors.length > 0 ? riskFactors.join(', ') : 'None'}\n\n` +
+        'Current guidelines use CHA₂DS₂-VASc (or CHA₂DS₂-VA) to decide on anticoagulation; use that score for treatment decisions.'
     };
   },
-  formula: 'CHA2DS2 Score Calculation (0-6 points):\n- C: Congestive heart failure (1 point)\n- H: Hypertension (1 point)\n- A: Age ≥75 years (1 point)\n- D: Diabetes (1 point)\n- S: Prior Stroke/TIA/Thromboembolism (2 points)\n\nScore Interpretation:\n- 0: Low risk (0.2-0.3% annual stroke risk)\n- 1: Low-moderate risk (0.6-1.0% annual stroke risk)\n- 2: Moderate-high risk (1.9-2.9% annual stroke risk)\n- ≥3: High risk (3.2-14.2% annual stroke risk)',
+  formula: 'CHADS₂ (0–6 points):\n• Congestive heart failure: 1\n• Hypertension: 1\n• Age ≥75 years: 1\n• Diabetes mellitus: 1\n• Prior stroke, TIA or thromboembolism: 2\n\nStroke rate per 100 patient-years without antithrombotic therapy (Gage 2001): 0: 1.9; 1: 2.8; 2: 4.0; 3: 5.9; 4: 8.5; 5: 12.5; 6: 18.2',
   references: [
     'Gage BF, Waterman AD, Shannon W, et al. Validation of clinical classification schemes for predicting stroke: results from the National Registry of Atrial Fibrillation. JAMA. 2001;285(22):2864-2870.',
     'January CT, Wann LS, Calkins H, et al. 2019 AHA/ACC/HRS Focused Update of the 2014 AHA/ACC/HRS Guideline for the Management of Patients With Atrial Fibrillation. J Am Coll Cardiol. 2019;74(1):104-132.'

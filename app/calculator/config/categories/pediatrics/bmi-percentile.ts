@@ -1,16 +1,66 @@
-import { CalculatorConfig } from '@/app/calculator/config/calculator';
+import { CalculationStatus, CalculatorConfig, CalculatorValues } from '@/app/calculator/config/calculator';
+import { CDC_BMI_FOR_AGE_FEMALE, CDC_BMI_FOR_AGE_MALE, CdcBmiRow } from '@/data/cdcBmiForAge';
+import { inverseNormalCdf, normalCdf } from '@/utils/statistics';
+
+const num = (value: CalculatorValues[string]) => parseFloat(String(value ?? ''));
+
+/** Row for the completed month of age (CDC half-month convention: 48.5 = 48.0 to <49.0 months). */
+function rowForAge(rows: readonly CdcBmiRow[], ageMonths: number): CdcBmiRow {
+  const target = Math.floor(ageMonths) + 0.5;
+  const row = rows.find(r => r[0] === target);
+  if (!row) {
+    throw new Error('Age is outside the CDC BMI-for-age range (2 to 20 years)');
+  }
+  return row;
+}
+
+export interface BmiPercentileResult {
+  bmi: number;
+  percentile: number;
+  zScore: number;
+  percentOfP95: number;
+}
+
+/**
+ * BMI percentile and z-score from the CDC Extended BMI-for-age growth charts.
+ * Up to the 95th percentile the LMS method is used; above it, the extended method
+ * (percentile = 90 + 10 × Φ((BMI − P95) / sigma)).
+ */
+export function cdcBmiPercentile(sex: 'male' | 'female', ageYears: number, bmi: number): BmiPercentileResult {
+  const rows = sex === 'male' ? CDC_BMI_FOR_AGE_MALE : CDC_BMI_FOR_AGE_FEMALE;
+  const [, L, M, S, sigma, P95] = rowForAge(rows, ageYears * 12);
+
+  let percentile: number;
+  let zScore: number;
+  if (bmi <= P95) {
+    zScore = (Math.pow(bmi / M, L) - 1) / (L * S);
+    percentile = normalCdf(zScore) * 100;
+  } else {
+    percentile = 90 + 10 * normalCdf((bmi - P95) / sigma);
+    zScore = inverseNormalCdf(Math.min(percentile / 100, 1 - 1e-12));
+  }
+
+  return { bmi, percentile, zScore, percentOfP95: (bmi / P95) * 100 };
+}
+
+const formatPercentile = (p: number) => {
+  if (p >= 99.9) return '>99.9th';
+  if (p < 0.1) return '<0.1st';
+  const rounded = Math.round(p * 10) / 10;
+  return `${rounded.toFixed(1)}th`;
+};
 
 export const bmiPercentileConfig: CalculatorConfig = {
   id: 'bmi-percentile',
   name: 'BMI Percentile (for children)',
-  description: 'Compares BMI relative to peers of the same age and sex.',
+  description: 'BMI-for-age percentile and weight category for children and teens aged 2 to 20, using the CDC growth charts.',
   category: 'Pediatrics',
   fields: [
     {
       id: 'age',
       type: 'number',
       label: 'Age',
-      placeholder: 'Enter age in years',
+      placeholder: 'Age in years, e.g. 9.5',
       unit: 'years',
       keyboardType: 'decimal-pad',
       min: 2,
@@ -18,7 +68,7 @@ export const bmiPercentileConfig: CalculatorConfig = {
     },
     {
       id: 'sex',
-      type: 'select',
+      type: 'radio',
       label: 'Sex',
       options: [
         { label: 'Male', value: 'male' },
@@ -31,8 +81,7 @@ export const bmiPercentileConfig: CalculatorConfig = {
       label: 'Weight',
       placeholder: 'Enter weight',
       unit: 'kg',
-      keyboardType: 'decimal-pad',
-      min: 0
+      keyboardType: 'decimal-pad'
     },
     {
       id: 'height',
@@ -40,89 +89,89 @@ export const bmiPercentileConfig: CalculatorConfig = {
       label: 'Height',
       placeholder: 'Enter height',
       unit: 'cm',
-      keyboardType: 'decimal-pad',
-      min: 0
+      keyboardType: 'decimal-pad'
     }
   ],
-  validate: (values: { [key: string]: string }) => {
-    const age = parseFloat(values['age']);
-    const weight = parseFloat(values['weight']);
-    const height = parseFloat(values['height']);
-    const errors: { [key: string]: string } = {};
-    
+  validate: (values: CalculatorValues) => {
+    const age = num(values.age);
+    const weight = num(values.weight);
+    const height = num(values.height);
+    const errors: Record<string, string> = {};
+
     if (isNaN(age) || age < 2 || age > 20) {
-      errors['age'] = 'Age must be between 2 and 20 years';
+      errors.age = 'Age must be between 2 and 20 years';
     }
-    if (isNaN(weight) || weight <= 0) {
-      errors['weight'] = 'Weight must be a positive number';
+    if (values.sex !== 'male' && values.sex !== 'female') {
+      errors.sex = 'Please select sex';
     }
-    if (isNaN(height) || height <= 0) {
-      errors['height'] = 'Height must be a positive number';
+    if (isNaN(weight) || weight < 5 || weight > 300) {
+      errors.weight = 'Weight must be between 5 and 300 kg';
     }
-    if (!values['sex']) {
-      errors['sex'] = 'Please select sex';
+    if (isNaN(height) || height < 50 || height > 250) {
+      errors.height = 'Height must be between 50 and 250 cm';
     }
     return Object.keys(errors).length > 0 ? errors : null;
   },
-  calculate: (values: { [key: string]: string }) => {
-    const weight = parseFloat(values['weight']);
-    const height = parseFloat(values['height']) / 100; // Convert cm to m
-    const bmi = weight / (height * height);
-    
-    // Note: In a real implementation, you would look up the BMI percentile
-    // from CDC growth charts based on age, sex, and calculated BMI
-    // This is a simplified example
-    const percentile = Math.min(99.9, Math.max(0.1, Math.round(bmi * 10) / 10));
-    
-    let interpretation = '';
-    let status: 'success' | 'warning' | 'danger' = 'success';
-    
+  calculate: (values: CalculatorValues) => {
+    const age = num(values.age);
+    const sex = values.sex === 'female' ? 'female' : 'male';
+    const weight = num(values.weight);
+    const heightM = num(values.height) / 100;
+    const bmi = weight / (heightM * heightM);
+
+    const { percentile, zScore, percentOfP95 } = cdcBmiPercentile(sex, age, bmi);
+
+    let category: string;
+    let status: CalculationStatus;
     if (percentile < 5) {
-      interpretation = `Underweight (${percentile.toFixed(1)}th percentile)`;
-      status = 'warning'; // Yellow for underweight
+      category = 'Underweight (below the 5th percentile)';
+      status = 'warning';
     } else if (percentile < 85) {
-      interpretation = `Healthy weight (${percentile.toFixed(1)}th percentile)`;
-      status = 'success'; // Green for healthy weight
+      category = 'Healthy weight (5th to below the 85th percentile)';
+      status = 'success';
     } else if (percentile < 95) {
-      interpretation = `Overweight (${percentile.toFixed(1)}th percentile)`;
-      status = 'warning'; // Yellow for overweight
+      category = 'Overweight (85th to below the 95th percentile)';
+      status = 'warning';
+    } else if (percentOfP95 >= 140 || bmi >= 40) {
+      category = 'Class 3 obesity (≥140% of the 95th percentile, or BMI ≥40)';
+      status = 'danger';
+    } else if (percentOfP95 >= 120 || bmi >= 35) {
+      category = 'Class 2 obesity (≥120% of the 95th percentile, or BMI ≥35)';
+      status = 'danger';
     } else {
-      interpretation = `Obese (${percentile.toFixed(1)}th percentile)`;
-      status = 'danger'; // Red for obese
+      category = 'Class 1 obesity (at or above the 95th percentile)';
+      status = 'danger';
     }
-    
-    // Add more detailed interpretation
-    interpretation += '\n\n';
-    if (percentile < 5) {
-      interpretation += 'Below the 5th percentile for age and sex. Consider nutritional assessment and monitoring.';
-    } else if (percentile < 85) {
-      interpretation += 'Between the 5th and 85th percentiles for age and sex. This is considered a healthy weight range.';
-    } else if (percentile < 95) {
-      interpretation += 'Between the 85th and 95th percentiles for age and sex. Consider lifestyle modifications and monitoring.';
-    } else {
-      interpretation += 'At or above the 95th percentile for age and sex. Consider comprehensive lifestyle intervention and medical evaluation.';
-    }
-    
+
+    const interpretation =
+      `${category}\n` +
+      `• BMI: ${bmi.toFixed(1)} kg/m²\n` +
+      `• Percentile: ${formatPercentile(percentile)}\n` +
+      `• z-score: ${zScore.toFixed(2)}\n` +
+      `• ${percentOfP95.toFixed(0)}% of the 95th percentile for age and sex`;
+
     return {
-      result: parseFloat(percentile.toFixed(1)),
+      result: Math.round(percentile * 10) / 10,
       status,
       interpretation
     };
   },
-  formula: 'BMI = weight (kg) / (height (m) × height (m))\n\n' +
-           'Percentile Categories:\n' +
+  formula: 'BMI = weight (kg) / height (m)²\n\n' +
+           'Percentile from the CDC Extended BMI-for-age growth charts (2–20 years), by sex and month of age:\n' +
+           '• Up to the 95th percentile (LMS method): z = ((BMI / M)^L − 1) / (L × S); percentile = Φ(z)\n' +
+           '• Above the 95th percentile: percentile = 90 + 10 × Φ((BMI − P95) / σ)\n\n' +
+           'Weight categories (CDC; AAP 2023 guideline):\n' +
            '• Underweight: <5th percentile\n' +
            '• Healthy weight: 5th to <85th percentile\n' +
            '• Overweight: 85th to <95th percentile\n' +
-           '• Obese: ≥95th percentile\n\n' +
-           'Color Coding:\n' +
-           '• Green: Healthy weight\n' +
-           '• Yellow: Underweight or Overweight\n' +
-           '• Red: Obese',
+           '• Class 1 obesity: ≥95th percentile\n' +
+           '• Class 2 obesity: ≥120% of the 95th percentile, or BMI ≥35\n' +
+           '• Class 3 obesity: ≥140% of the 95th percentile, or BMI ≥40\n\n' +
+           'Age is used in completed months. For children under 2, use the WHO growth standards instead.',
   references: [
-    'CDC Growth Charts: United States',
-    'WHO Child Growth Standards',
-    'American Academy of Pediatrics Clinical Guidelines on Childhood Obesity'
+    'Kuczmarski RJ, Ogden CL, Guo SS, et al. 2000 CDC Growth Charts for the United States: methods and development. Vital Health Stat 11. 2002;(246):1-190.',
+    'Wei R, Ogden CL, Parsons VL, Freedman DS, Hales CM. A method for calculating BMI z-scores and percentiles above the 95th percentile of the CDC growth charts. Ann Hum Biol. 2020;47(6):514-521.',
+    'Hampl SE, Hassink SG, Skinner AC, et al. Clinical Practice Guideline for the Evaluation and Treatment of Children and Adolescents With Obesity. Pediatrics. 2023;151(2):e2022060640.'
   ],
   resultUnit: 'percentile'
 };

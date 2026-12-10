@@ -139,9 +139,8 @@ Total Score: 0-10
 - 4-6: Moderately depressed
 - 0-3: Severely depressed`,
   references: [
-    'Pediatrics. Neonatal Assessment.',
-    'American Academy of Pediatrics. APGAR Score.',
-    'Journal of Perinatology. Neonatal Resuscitation.'
+    'Apgar V. A proposal for a new method of evaluation of the newborn infant. Curr Res Anesth Analg. 1953;32(4):260-267.',
+    'American Academy of Pediatrics Committee on Fetus and Newborn; American College of Obstetricians and Gynecologists Committee on Obstetric Practice. The Apgar Score. Pediatrics. 2015;136(4):819-822.'
   ],
   resultUnit: 'points'
 };
