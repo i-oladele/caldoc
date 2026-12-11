@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import Head from 'expo-router/head';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -160,6 +161,19 @@ function SignedOut() {
           {errors.form}
         </Text>
       ) : null}
+      {mode === 'signUp' ? (
+        <Text style={[textStyles.muted, styles.legal]} testID="account-legal">
+          By creating an account you agree to the{' '}
+          <Link href="/terms" style={styles.legalLink}>
+            terms of use
+          </Link>{' '}
+          and{' '}
+          <Link href="/privacy" style={styles.legalLink}>
+            privacy policy
+          </Link>
+          .
+        </Text>
+      ) : null}
       <Button label={mode === 'signUp' ? 'Create account' : 'Sign in'} onPress={submit} loading={busy} testID="account-submit" />
     </>
   );
@@ -305,6 +319,13 @@ const styles = StyleSheet.create({
   intro: {
     marginTop: 4,
     marginBottom: 16,
+  },
+  legal: {
+    marginBottom: 14,
+  },
+  legalLink: {
+    color: colors.primary,
+    fontFamily: 'DMSans_600SemiBold',
   },
   strong: {
     fontFamily: 'DMSans_600SemiBold',

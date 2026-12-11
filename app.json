@@ -8,14 +8,18 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.caldoc.app"
+      "bundleIdentifier": "com.caldoc.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#3D50B5"
       },
-      "package": "com.caldoc.app"
+      "package": "com.caldoc.app",
+      "permissions": []
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,6 +44,7 @@
       "eas": {
         "projectId": "a9a184ef-3018-4af5-b95e-84b4d096cdcf"
       }
-    }
+    },
+    "description": "Clinical calculators for healthcare professionals, each with its formula and references."
   }
 }

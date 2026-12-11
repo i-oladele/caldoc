@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import Head from 'expo-router/head';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -33,6 +34,16 @@ export default function AboutScreen() {
           Feedback you send contains what you write, the calculator it is about, the kind of device, and your email if you
           give it. Please do not include information that could identify a patient.
         </Text>
+
+        <Text style={styles.heading} accessibilityRole="header">Legal</Text>
+        <View style={styles.links}>
+          <Link href="/privacy" testID="about-privacy" style={styles.link}>
+            Privacy policy
+          </Link>
+          <Link href="/terms" testID="about-terms" style={styles.link}>
+            Terms of use
+          </Link>
+        </View>
       </View>
     </ScrollView>
   );
@@ -67,6 +78,14 @@ const styles = StyleSheet.create({
   },
   paragraph: {
     marginTop: 12,
+  },
+  links: {
+    gap: 10,
+  },
+  link: {
+    fontSize: 16,
+    color: '#3D50B5',
+    fontFamily: 'DMSans_600SemiBold',
   },
   body: {
     fontSize: 16,

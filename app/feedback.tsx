@@ -140,6 +140,13 @@ export default function FeedbackScreen() {
         </Text>
       ) : null}
       <Button label="Send feedback" onPress={submit} loading={sending} testID="feedback-submit" />
+      <Text style={[textStyles.muted, styles.privacy]}>
+        How we use feedback is explained in our{' '}
+        <Link href="/privacy" testID="feedback-privacy" style={styles.privacyLink}>
+          privacy policy
+        </Link>
+        .
+      </Text>
     </Page>
   );
 }
@@ -172,6 +179,13 @@ const styles = StyleSheet.create({
   },
   link: {
     fontSize: 16,
+    color: colors.primary,
+    fontFamily: 'DMSans_600SemiBold',
+  },
+  privacy: {
+    marginTop: 14,
+  },
+  privacyLink: {
     color: colors.primary,
     fontFamily: 'DMSans_600SemiBold',
   },

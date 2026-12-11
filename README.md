@@ -85,3 +85,13 @@ npm test
 The web build is not rendered in Jest (React Native Web does not run reliably under its test renderer); check it in a browser with `npm run build`.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the type check, lint, tests and web build on every push to `main` and on pull requests.
+
+## Before launch
+
+- [ ] Connect a real backend for accounts and feedback (`services/backend/`), with password reset and email confirmation, or hide accounts and feedback for launch.
+- [ ] Fill in `constants/legal.ts` (publisher, contact email, governing law, providers) and have the privacy policy and terms reviewed. The pages show a draft notice until then.
+- [ ] Get regulatory advice on whether CalDoc is a medical device in each launch country (Nigeria, UK, EU, US).
+- [ ] Have a clinician review every calculator.
+- [ ] Put the website live on its own domain, with support and privacy email addresses.
+- [ ] Build with EAS and test on real iPhones, iPads and Android phones.
+- [ ] Create the Apple Developer and Google Play Console accounts and fill in the listings from `store/listing.md`, including screenshots from the device builds.
