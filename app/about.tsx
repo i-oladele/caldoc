@@ -62,7 +62,7 @@ export default function AboutScreen() {
         <Text style={styles.heading} accessibilityRole="header" {...headingLevel(2)}>About this project</Text>
         <Text testID="about-project" style={styles.body}>
           CalDoc is not a certified medical device. The formulae are tested against worked examples from the published
-          sources, but have not been independently reviewed by clinicians.
+          sources.
         </Text>
       </View>
     </ScrollView>
