@@ -41,3 +41,17 @@ export function asEntered(values: CalculatorValues, fieldId: string, units: read
   const unit = units.find(u => u.value === values[unitKey(fieldId)]) ?? units[0];
   return { value: num(values, fieldId) / unit.factor, unit: unit.value };
 }
+
+/**
+ * The cut-off to use for a value: the one published for the unit it was entered in, so a value
+ * typed exactly at a cut-off is never missed by converting between units.
+ */
+export function atLeast(
+  values: CalculatorValues,
+  fieldId: string,
+  units: readonly UnitOption[],
+  cutoffs: Readonly<Record<string, number>>,
+): boolean {
+  const { value, unit } = asEntered(values, fieldId, units);
+  return Math.round(value * 1e6) / 1e6 >= cutoffs[unit];
+}

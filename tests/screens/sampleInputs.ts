@@ -1,10 +1,13 @@
 import type { CalculatorValues } from '@/calculators/types';
+import { WORKED_EXAMPLES } from '../workedExamples';
 
 /**
  * One valid set of inputs per listed calculator, entered through the real form in
- * tests/screens/calculators.test.tsx. Most come from the reference cases in tests/calculators.test.ts.
+ * tests/screens/calculators.test.tsx. Most come from the reference cases in tests/calculators.test.ts;
+ * calculators with worked examples (tests/workedExamples.ts) use the first of those.
  */
 export const SAMPLE_INPUTS: Record<string, CalculatorValues> = {
+  ...Object.fromEntries(Object.entries(WORKED_EXAMPLES).map(([id, [[values]]]) => [id, values])),
   abi: { rightAnkleSBP: '120', leftAnkleSBP: '100', rightArmSBP: '130', leftArmSBP: '140' },
   'cardiac-output': { vo2: '250', cao2: '20', cvo2: '15' },
   cha2ds2: { congestiveHF: true, hypertension: true, age: '80', diabetes: true, strokeTIA: true },

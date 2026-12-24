@@ -1,6 +1,6 @@
 # CalDoc
 
-**47 clinical calculators across 14 specialties, in one fast app for iOS, Android and the web.**
+**147 clinical calculators across 16 specialties, in one fast app for iOS, Android and the web.**
 
 A portfolio project. The web app is the published version; the iOS and Android apps are built from the same code.
 
@@ -12,19 +12,24 @@ Doctors reach for calculators all day: CHA₂DS₂-VASc before anticoagulation, 
 
 | Specialty | Calculators |
 | --- | ---: |
-| Cardiology | 9 |
-| Respiratory | 6 |
-| Critical care | 4 |
-| Metabolism | 5 |
-| General | 4 |
-| Nephrology | 4 |
-| Paediatrics | 4 |
-| Pharmacology | 3 |
-| Hepatology | 2 |
-| Haematology | 2 |
-| Gastroenterology, neurology, obstetrics, surgery | 1 each |
+| Paediatrics | 20 |
+| Cardiology | 15 |
+| Infectious disease | 15 |
+| Respiratory | 14 |
+| Obstetrics | 13 |
+| Metabolism | 11 |
+| Haematology | 10 |
+| Surgery | 9 |
+| Hepatology | 8 |
+| Nephrology | 7 |
+| Critical care | 6 |
+| General, neurology, pharmacology | 5 each |
+| Mental health | 3 |
+| Gastroenterology | 1 |
 
-They include CHA₂DS₂-VASc, Framingham and Reynolds risk, corrected QT, SOFA, CURB-65, Wells (DVT), Child-Pugh and MELD-Na, eGFR (CKD-EPI 2021), creatinine clearance and FENa, anion gap and corrected calcium, Glasgow Coma Scale (adult and paediatric), APGAR, gestational age, paediatric and weight-based infusion dosing, and the Alvarado score.
+They include CHA₂DS₂-VASc, corrected QT, SOFA, NEWS2, CURB-65, Wells (DVT and PE), Child-Pugh and MELD-Na, eGFR (CKD-EPI 2021), creatinine clearance, anion gap, Glasgow Coma Scale, APGAR and gestational age.
+
+Many were chosen for practice in Nigeria: malaria treatment doses (artesunate, artemether-lumefantrine, quinine), severe malaria criteria and parasite count, haemoglobin genotype inheritance and hydroxyurea dosing for sickle cell disease, malnutrition feeds and MUAC, rehydration plans, tetanus severity, birth weight from tape measurements, pre-eclampsia risk, and scores that need no scan or laboratory, such as Siriraj (stroke) and Kampala (trauma).
 
 ## How it works
 
@@ -37,7 +42,7 @@ Each calculator is a single configuration file in `calculators/<specialty>/` tha
 
 `calculators/form.ts` checks every field before a calculator sees it: required fields are filled in, numbers are numbers (a decimal comma is accepted, but an ambiguous thousands separator such as `1,200` is refused) and within the field's limits, and values entered in another unit are converted to the base unit the formula uses.
 
-One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders every calculator from its configuration, using only React Native components, so the same code runs on iOS, Android and the web. To add a calculator, add its file in the folder for its specialty and register it in `calculators/index.ts`; the home list is built from the registry. Users can save favourites for quick access.
+One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders every calculator from its configuration, using only React Native components, so the same code runs on iOS, Android and the web. To add a calculator, add its file in the folder for its specialty and register it in `calculators/index.ts`; the home list is built from the registry. `calculators/fields.ts` has short helpers for common fields, and `calculators/score.ts` builds a complete points-based score from its items and bands. Give each new calculator worked examples in `tests/workedExamples.ts`: they check the formula and are entered through the real form on screen. Users can save favourites for quick access.
 
 ## Finding calculators
 

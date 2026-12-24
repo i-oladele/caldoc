@@ -10,7 +10,7 @@ The privacy answers assume accounts and feedback are connected to a server. If C
 | --- | --- | --- |
 | App name (both stores) | CalDoc: Clinical Calculators | 30 |
 | Subtitle (Apple) | Medical scores and formulas | 30 |
-| Short description (Google) | 47 clinical calculators with formulas, references, SI and US units. | 80 |
+| Short description (Google) | 147 clinical calculators with formulas, references, SI and US units. | 80 |
 
 ## Promotional text (Apple, 170 characters, can be changed without a new release)
 
@@ -18,7 +18,7 @@ Find any clinical calculator in seconds: eGFR, CHA₂DS₂-VASc, CURB-65, SOFA, 
 
 ## Description (both stores, 4,000 characters)
 
-CalDoc puts 47 clinical calculators in one fast, simple app for doctors, nurses, pharmacists and students.
+CalDoc puts 147 clinical calculators in one fast, simple app for doctors, nurses, pharmacists and students.
 
 FIND IT FAST
 Search by name, condition or everyday word: "kidney" finds eGFR and creatinine clearance, "sepsis" finds SOFA, "atrial fibrillation" finds CHA₂DS₂-VASc. Filter by specialty, keep favourites, and pick up recent calculators from the sidebar.
@@ -33,15 +33,21 @@ SAFE INPUT
 Every value is checked against plausible limits for its unit, and ambiguous entries such as "1,200" are queried rather than guessed, so a wrong unit or a misplaced comma doesn't silently change a result.
 
 CALCULATORS INCLUDE
-Cardiology: CHA₂DS₂-VASc, CHADS₂, Framingham 10-year CVD risk, Reynolds risk score, QTc, MAP, Friedewald LDL, ankle-brachial index, Fick cardiac output
-Critical care: SOFA, shock index, lactate clearance, estimated blood loss
-Nephrology: eGFR (CKD-EPI 2021), creatinine clearance (Cockcroft-Gault), FENa, TRP
-Hepatology: Child-Pugh, MELD-Na
-Respiratory: CURB-65, alveolar gas equation and A–a gradient, oxygenation index, arterial O₂ content, tidal volume by predicted body weight, AHI
-Metabolism: anion gap, albumin-corrected anion gap, corrected calcium, serum osmolality, transferrin saturation
-Paediatrics: APGAR, paediatric GCS, BMI-for-age percentile (CDC), Young's rule
-Pharmacology: weight-based infusion rate, gravity drip rate, Naranjo ADR scale
-And more: Glasgow Coma Scale, Glasgow-Blatchford, Wells DVT, Alvarado, gestational age and due date, BMI, BSA, ideal body weight, estimated blood volume, haematocrit
+Infectious disease: severe malaria, artesunate, artemether-lumefantrine and quinine doses, parasite count, rehydration, TB screen, tetanus, Jones and Duke criteria
+Cardiology: CHA₂DS₂-VASc, HAS-BLED, HEART, TIMI, Framingham, QTc, MAP, BP grade, LV mass
+Critical care: SOFA, NEWS2, shock index, lactate clearance, allowable blood loss
+Nephrology: eGFR (CKD-EPI 2021), creatinine clearance, CKD and AKI stage, Kt/V, FENa
+Hepatology: Child-Pugh, MELD-Na, FIB-4, APRI, SAAG, Maddrey, acetylcysteine
+Respiratory: CURB-65, Wells PE, PERC, A–a gradient, P/F ratio, peak flow, oxygen cylinder time
+Metabolism: anion gap, Winter's formula, corrected calcium and sodium, free water deficit, FINDRISC
+Haematology: genotype inheritance, hydroxyurea, red cell indices, iron deficit, Wells DVT
+Paediatrics: APGAR, MUAC, therapeutic feeds, maintenance fluids, transfusion, Ballard, exchange transfusion
+Obstetrics: due date, Bishop, fetal weight (Hadlock, Johnson, Dare), Robson, miniPIERS
+Neurology: GCS, NIHSS, Siriraj, ABCD², ICH score
+Surgery: Alvarado, Parkland, Kampala, Mannheim, RCRI, IPSS, SINBAD
+Mental health: PHQ-9, GAD-7, AUDIT-C
+Pharmacology: infusion and drip rates, dose by weight, dilution
+And more: BMI, BSA, waist ratios, ideal body weight, Glasgow-Blatchford
 
 PRIVATE BY DESIGN
 Values you enter into calculators stay on your device. No adverts, no tracking. An optional free account keeps your favourites and preferred units in step across your phone and the web.
@@ -69,7 +75,7 @@ The website must be live, with the privacy policy final (no draft notice), befor
 
 ## Notes for Apple's reviewers
 
-CalDoc is a clinical reference for healthcare professionals: 47 calculators based on published scoring systems and equations. Every calculator works without an account. Its Info tab shows the formula and the published references, and every result carries a decision-aid disclaimer, which is also shown and accepted on first launch (App Review Guideline 1.4.1).
+CalDoc is a clinical reference for healthcare professionals: 147 calculators based on published scoring systems and equations. Every calculator works without an account. Its Info tab shows the formula and the published references, and every result carries a decision-aid disclaimer, which is also shown and accepted on first launch (App Review Guideline 1.4.1).
 
 Accounts are optional and only sync favourites and preferred units. To review them, use: [demo account email] / [demo account password]. Users can delete their account in the app (Account, then Delete account).
 

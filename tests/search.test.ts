@@ -30,6 +30,17 @@ describe('search', () => {
     expect(ids('haematology')).toContain('wells-dvt');
   });
 
+  it('finds the calculators most used in Nigeria by the words doctors there use', () => {
+    expect(ids('malaria')).toEqual(expect.arrayContaining(['severe-malaria', 'artesunate-dose', 'artemether-lumefantrine', 'malaria-parasite-density']));
+    expect(ids('malaria')).not.toContain('jones-criteria');
+    expect(ids('genotype')[0]).toBe('genotype-inheritance');
+    expect(ids('sickle cell')).toEqual(expect.arrayContaining(['genotype-inheritance', 'hydroxyurea']));
+    expect(ids('pcv')).toEqual(expect.arrayContaining(['red-cell-indices', 'pediatric-transfusion', 'anaemia-severity']));
+    expect(ids('kwashiorkor')).toEqual(expect.arrayContaining(['muac', 'therapeutic-feeds', 'resomal']));
+    expect(ids('eclampsia')).toEqual(expect.arrayContaining(['minipiers', 'preeclampsia-aspirin']));
+    expect(ids('typhoid')).toEqual(['mannheim']);
+  });
+
   it('requires every word to match', () => {
     expect(ids('glasgow coma')).toEqual(expect.arrayContaining(['gcs', 'pediatric-gcs']));
     expect(ids('glasgow coma')).not.toContain('glasgow-blatchford');
