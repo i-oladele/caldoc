@@ -61,9 +61,9 @@ medical,calculator,clinical,score,egfr,chadsvasc,curb65,sofa,meld,gcs,qtc,doctor
 
 ## URLs
 
-- Support URL: [website]/feedback
+- Support URL: [website]/about
 - Marketing URL (optional): [website]
-- Privacy policy URL: [website]/privacy
+- Privacy policy URL: [website]/about (a formal policy is needed before a store release)
 
 The website must be live, with the privacy policy final (no draft notice), before you submit.
 

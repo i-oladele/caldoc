@@ -1,0 +1,13 @@
+// Cloudflare hosting for the CalDoc web app: a Worker that serves only static files, the output
+// of `npm run build` (expo export -p web) in dist/. Deploy with `npm run deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "caldoc",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist",
+    // The web build is a single-page app: send every path without a file (such as
+    // /calculator/bmi) to index.html and let Expo Router pick the screen.
+    "not_found_handling": "single-page-application"
+  }
+}

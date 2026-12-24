@@ -2,7 +2,7 @@
 
 **47 clinical calculators across 14 specialties, in one fast app for iOS, Android and the web.**
 
-Live (web): [caldoc-six.vercel.app](https://caldoc-six.vercel.app)
+A portfolio project. The web app is the published version; the iOS and Android apps are built from the same code.
 
 Doctors reach for calculators all day: CHA₂DS₂-VASc before anticoagulation, CURB-65 for pneumonia, MELD for liver disease, eGFR before dosing. CalDoc keeps them in one place, checks the inputs, and returns the result with a plain interpretation, colour-coded by severity. Lab values can be entered in SI or conventional units (µmol/L or mg/dL, mmol/L or mg/dL, kPa or mmHg), and the app remembers the choice.
 
@@ -41,13 +41,13 @@ One shared screen (`app/calculator/[id].tsx`, at `/calculator/<id>`) renders eve
 
 ## Finding calculators
 
-The home screen is a search: nothing is listed until you type or pick a specialty. Search matches names, conditions and everyday words ("kidney", "sepsis", "atrial fibrillation"), puts the best matches first, and Enter opens the top one. Before searching, the home screen offers your specialty (if you have an account), favourites, recently used and commonly used calculators. There is no top bar: a sidebar on the left holds the logo, a New search button, the user's favourite and recent calculators, and links to Feedback, About and the account. It is always shown on wide screens; on phones it opens from a menu button. Icons are from Phosphor (`components/icons.ts`).
+The home screen is a search: nothing is listed until you type or pick a specialty. Search matches names, conditions and everyday words ("kidney", "sepsis", "atrial fibrillation"), puts the best matches first, and Enter opens the top one. Before searching, the home screen offers favourites, recently used and commonly used calculators. There is no top bar: a sidebar on the left holds the logo, a New search button, the user's favourite and recent calculators, and a link to About. It is always shown on wide screens; on phones it opens from a menu button. Icons are from Phosphor (`components/icons.ts`).
 
-## Accounts and feedback
+## Accounts and feedback (switched off)
 
-Accounts are optional. An account keeps a user's favourites and preferred units in step across devices (`components/AccountSync.tsx`) and holds a profile (name, role, specialty) that personalises the home screen. Users can delete their account in the app, as the app stores require. Anyone can send feedback from the Feedback page or the "Report a problem" link on every calculator, which attaches the calculator.
+The published app has no server, so optional accounts and in-app feedback are built and tested but switched off by `ACCOUNTS_AND_FEEDBACK` in `constants/features.ts`. An account keeps favourites and preferred units in step across devices (`components/AccountSync.tsx`) and puts the user's specialty first on the home screen.
 
-The app talks to a server only through the `Backend` interface in `services/backend/types.ts`. Until a real service is connected, `services/backend/local.ts` stands in: accounts and feedback work but stay on the device (passwords are stored only as salted hashes), and the account and feedback screens say so. To connect Supabase, Firebase or another service, implement `Backend` with `connected: true` and export it from `services/backend/index.ts`.
+The app talks to a server only through the `Backend` interface in `services/backend/types.ts`; `services/backend/local.ts` is an on-device stand-in used by the tests. To switch the features on, implement `Backend` for a real service (with `connected: true`), export it from `services/backend/index.ts` and set the flag to `true`.
 
 ## Held-back calculators
 
@@ -58,8 +58,7 @@ Two calculators are held back until they have been checked against their primary
 - React Native with Expo and Expo Router (file-based routing)
 - TypeScript
 - AsyncStorage for favourites, recent calculators and unit choices on the device
-- A pluggable backend for accounts and feedback (`services/backend/`), with an on-device stand-in until a server is connected
-- Web build deployed on Vercel
+- Web build hosted on Cloudflare (Workers static assets, configured in `wrangler.jsonc`)
 
 ## Running it locally
 
@@ -69,6 +68,17 @@ npx expo start
 ```
 
 Then open it in Expo Go, an iOS simulator, an Android emulator or the browser.
+
+## Publishing the web app
+
+The web app is hosted on Cloudflare. `npm run build` exports it to `dist/`, and `wrangler.jsonc` serves that folder as a single-page app, so links such as `/calculator/bmi` open the right screen.
+
+```bash
+npx wrangler login   # once, in the browser
+npm run deploy       # build, then upload to Cloudflare
+```
+
+To deploy on every push instead, connect the GitHub repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository). Use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
 ## Tests
 
@@ -86,12 +96,6 @@ The web build is not rendered in Jest (React Native Web does not run reliably un
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the type check, lint, tests and web build on every push to `main` and on pull requests.
 
-## Before launch
+## Status
 
-- [ ] Connect a real backend for accounts and feedback (`services/backend/`), with password reset and email confirmation, or hide accounts and feedback for launch.
-- [ ] Fill in `constants/legal.ts` (publisher, contact email, governing law, providers) and have the privacy policy and terms reviewed. The pages show a draft notice until then.
-- [ ] Get regulatory advice on whether CalDoc is a medical device in each launch country (Nigeria, UK, EU, US).
-- [ ] Have a clinician review every calculator.
-- [ ] Put the website live on its own domain, with support and privacy email addresses.
-- [ ] Build with EAS and test on real iPhones, iPads and Android phones.
-- [ ] Create the Apple Developer and Google Play Console accounts and fill in the listings from `store/listing.md`, including screenshots from the device builds.
+CalDoc is a portfolio project, not a certified medical device. Its formulas are tested against worked examples from the published sources, but have not been independently reviewed by clinicians. The web app is the published version; the iOS and Android builds share its code and pass the same screen tests, but have not been released.

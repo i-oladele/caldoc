@@ -10,6 +10,7 @@ import { SearchField } from '@/components/SearchField';
 import { SpecialtyFilter } from '@/components/SpecialtyFilter';
 import { SectionTitle } from '@/components/ui';
 import { colors } from '@/constants/colors';
+import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useNewSearch } from '@/context/NewSearchContext';
@@ -68,9 +69,11 @@ function Shortcuts() {
         <Link href="/browse" testID="browse-all-link" style={styles.more}>
           Browse all {CALCULATIONS.length} calculators
         </Link>
-        <Link href={{ pathname: '/feedback', params: { kind: 'idea' } }} testID="suggest-link" style={styles.more}>
-          Missing a calculator? Suggest one
-        </Link>
+        {ACCOUNTS_AND_FEEDBACK ? (
+          <Link href={{ pathname: '/feedback', params: { kind: 'idea' } }} testID="suggest-link" style={styles.more}>
+            Missing a calculator? Suggest one
+          </Link>
+        ) : null}
       </View>
     </View>
   );
@@ -139,7 +142,7 @@ function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
               testID="search-results"
               calculations={results}
               showSpecialty={specialty === null}
-              emptyText={`No calculators match “${query.trim()}”. Try another word, or suggest a calculator from the Feedback page.`}
+              emptyText={`No calculators match “${query.trim()}”. Try another word${ACCOUNTS_AND_FEEDBACK ? ', or suggest a calculator from the Feedback page' : ''}.`}
             />
           </View>
         ) : (

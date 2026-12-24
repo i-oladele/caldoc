@@ -17,6 +17,7 @@ import {
 } from '@/components/icons';
 import { isHovered } from '@/components/ui';
 import { colors } from '@/constants/colors';
+import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
 import { DONATE_URL } from '@/constants/links';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
@@ -182,7 +183,7 @@ const configsFor = (ids: readonly string[], max: number) =>
 
 /**
  * The app's navigation: the logo (home), the user's favourite and recent calculators, and links to
- * Feedback, About and the account. Always shown on wide screens; opened from the menu on phones.
+ * About and, when they are switched on, Feedback and the account. Always shown on wide screens; opened from the menu on phones.
  */
 export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: () => void }) {
   const { favorites } = useFavorites();
@@ -252,13 +253,15 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
       </ScrollView>
 
       <View style={styles.footer}>
-        <FooterLink
-          href="/feedback"
-          label="Feedback"
-          icon={color => <ChatCircleTextIcon size={ICON} color={color} />}
-          testID="nav-feedback"
-          onNavigate={onNavigate}
-        />
+        {ACCOUNTS_AND_FEEDBACK ? (
+          <FooterLink
+            href="/feedback"
+            label="Feedback"
+            icon={color => <ChatCircleTextIcon size={ICON} color={color} />}
+            testID="nav-feedback"
+            onNavigate={onNavigate}
+          />
+        ) : null}
         <FooterLink
           href="/about"
           label="About"
@@ -276,7 +279,7 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
             )}
           </Pressable>
         ) : null}
-        <AccountLink onNavigate={onNavigate} />
+        {ACCOUNTS_AND_FEEDBACK ? <AccountLink onNavigate={onNavigate} /> : null}
       </View>
     </View>
   );

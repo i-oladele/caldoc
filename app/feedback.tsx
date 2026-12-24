@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, Redirect, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +6,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { getCalculator } from '@/calculators';
 import { Button, ChoiceGroup, Notice, Page, TextField, textStyles } from '@/components/ui';
 import { colors } from '@/constants/colors';
+import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
 import { useAuth } from '@/context/AuthContext';
 import { backend, FEEDBACK_KINDS, type FeedbackKind } from '@/services/backend';
 
@@ -18,7 +19,11 @@ const KIND_OPTIONS = (Object.keys(FEEDBACK_KINDS) as FeedbackKind[]).map(value =
 const isKind = (value: unknown): value is FeedbackKind =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(FEEDBACK_KINDS, value);
 
-export default function FeedbackScreen() {
+export default function FeedbackRoute() {
+  return ACCOUNTS_AND_FEEDBACK ? <FeedbackScreen /> : <Redirect href="/" />;
+}
+
+function FeedbackScreen() {
   const params = useLocalSearchParams<{ calculator?: string; kind?: string }>();
   const { user } = useAuth();
   const initialCalculator = typeof params.calculator === 'string' ? getCalculator(params.calculator) : undefined;
@@ -141,9 +146,9 @@ export default function FeedbackScreen() {
       ) : null}
       <Button label="Send feedback" onPress={submit} loading={sending} testID="feedback-submit" />
       <Text style={[textStyles.muted, styles.privacy]}>
-        How we use feedback is explained in our{' '}
-        <Link href="/privacy" testID="feedback-privacy" style={styles.privacyLink}>
-          privacy policy
+        How we use feedback is explained on the{' '}
+        <Link href="/about" testID="feedback-privacy" style={styles.privacyLink}>
+          About page
         </Link>
         .
       </Text>

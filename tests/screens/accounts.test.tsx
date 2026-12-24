@@ -9,6 +9,9 @@ import { getCalculator } from '@/calculators';
 import { localBackend, localFeedback } from '@/services/backend/local';
 import { byTestId, queryByTestId, resetStorage, waitForCalculator } from './helpers';
 
+// Switched off in the published app (constants/features.ts); these tests keep the code working.
+jest.mock('@/constants/features', () => ({ ACCOUNTS_AND_FEEDBACK: true }));
+
 beforeEach(async () => {
   await resetStorage();
 });

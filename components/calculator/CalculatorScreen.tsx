@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatResult, initialValues, runCalculator, unitKey, unitSetKey, withUnit } from '@/calculators/form';
 import type { CalculationResult, CalculatorConfig, CalculatorValues } from '@/calculators/types';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
 import { useRecents } from '@/context/RecentsContext';
 import { categoryName } from '@/data/calculations';
 import { useUnitPreferences } from '@/context/UnitPreferencesContext';
@@ -201,13 +202,15 @@ export function CalculatorScreen({ config }: { config: CalculatorConfig }) {
             </View>
           )}
 
-          <Link
-            href={{ pathname: '/feedback', params: { calculator: config.id, kind: 'problem' } }}
-            testID="report-problem"
-            style={styles.report}
-          >
-            Report a problem with this calculator
-          </Link>
+          {ACCOUNTS_AND_FEEDBACK ? (
+            <Link
+              href={{ pathname: '/feedback', params: { calculator: config.id, kind: 'problem' } }}
+              testID="report-problem"
+              style={styles.report}
+            >
+              Report a problem with this calculator
+            </Link>
+          ) : null}
         </View>
       </ScrollView>
     </View>

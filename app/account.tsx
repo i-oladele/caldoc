@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
 import Head from 'expo-router/head';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { CATEGORIES, type Category } from '@/calculators/types';
 import { Button, ChoiceGroup, Notice, Page, SectionTitle, TextField, textStyles } from '@/components/ui';
 import { colors } from '@/constants/colors';
+import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
 import { useAuth } from '@/context/AuthContext';
 import { BackendError, type Profile, type Role, ROLES } from '@/services/backend';
 
@@ -163,13 +164,9 @@ function SignedOut() {
       ) : null}
       {mode === 'signUp' ? (
         <Text style={[textStyles.muted, styles.legal]} testID="account-legal">
-          By creating an account you agree to the{' '}
-          <Link href="/terms" style={styles.legalLink}>
-            terms of use
-          </Link>{' '}
-          and{' '}
-          <Link href="/privacy" style={styles.legalLink}>
-            privacy policy
+          How your data is used is explained on the{' '}
+          <Link href="/about" style={styles.legalLink}>
+            About page
           </Link>
           .
         </Text>
@@ -271,7 +268,11 @@ function SignedIn() {
   );
 }
 
-export default function AccountScreen() {
+export default function AccountRoute() {
+  return ACCOUNTS_AND_FEEDBACK ? <AccountScreen /> : <Redirect href="/" />;
+}
+
+function AccountScreen() {
   const { user, loading, connected } = useAuth();
 
   return (
