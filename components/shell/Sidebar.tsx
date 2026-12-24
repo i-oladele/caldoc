@@ -196,7 +196,7 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
         <Link href="/" onPress={onNavigate} asChild>
           <Pressable testID="home-link" accessibilityRole="link" accessibilityLabel="CalDoc home" style={styles.brand}>
             <Logo width={32} height={32} />
-            <Text style={styles.brandText}>Caldoc</Text>
+            <Text style={styles.brandText}>CalDoc</Text>
           </Pressable>
         </Link>
         <NewSearchButton onNavigate={onNavigate} />

@@ -69,7 +69,7 @@ export function DisclaimerGate({ children }: { children: ReactNode }) {
       <View style={styles.inner}>
         <View style={styles.brand}>
           <Logo width={40} height={40} />
-          <Text style={styles.brandText}>Caldoc</Text>
+          <Text style={styles.brandText}>CalDoc</Text>
         </View>
         <Text testID="disclaimer-title" style={styles.title} accessibilityRole="header">Before you start</Text>
         <DisclaimerPoints />
