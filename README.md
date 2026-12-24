@@ -2,6 +2,10 @@
 
 **150 clinical calculators across 16 specialties, in one fast app for iOS, Android and the web.**
 
+[![Watch the 15-second CalDoc film](promo/caldoc-thumbnail.png)](promo/caldoc-film.mp4)
+
+*Click the picture for the 15-second film (with sound). It was drawn, ray traced and scored in code: see [`promo/`](promo/README.md).*
+
 A portfolio project. The web app is the published version; the iOS and Android apps are built from the same code.
 
 Doctors reach for calculators all day: CHA₂DS₂-VASc before anticoagulation, CURB-65 for pneumonia, MELD for liver disease, eGFR before dosing. CalDoc keeps them in one place, checks the inputs, and returns the result with a plain interpretation, colour-coded by severity. Lab values can be entered in SI or conventional units (µmol/L or mg/dL, mmol/L or mg/dL, kPa or mmHg), and the app remembers the choice.
