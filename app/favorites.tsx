@@ -11,7 +11,7 @@ export default function FavoritesScreen() {
   const saved = favorites.map(id => CALCULATIONS.find(calc => calc.id === id)).filter(calc => calc !== undefined);
 
   return (
-    <Page title="Favourites" subtitle="Calculators you have bookmarked. Sign in to keep them on all your devices.">
+    <Page title="Favourites" subtitle="Calculators you have bookmarked.">
       <Head>
         <title>Favourites | CalDoc</title>
       </Head>
