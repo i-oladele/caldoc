@@ -479,7 +479,7 @@ describe('accounts, switched off', () => {
 
   it('the About page says what CalDoc is and keeps', async () => {
     await renderRouter('./app', { initialUrl: '/about' });
-    await waitFor(() => expect(byTestId('about-project')).toHaveTextContent(/portfolio project, not a certified medical device/));
+    await waitFor(() => expect(byTestId('about-project')).toHaveTextContent(/CalDoc is not a certified medical device/));
     expect(visibleText()).toContain('no accounts, adverts or tracking');
   });
 });
