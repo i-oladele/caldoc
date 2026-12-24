@@ -7,8 +7,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build": "expo export -p web",
+    "build": "expo export -p web && node scripts/finish-web-build.js",
     "deploy": "npm run build && wrangler deploy",
+    "feedback": "wrangler d1 execute caldoc-feedback --remote --command \"SELECT created_at, kind, rating, formula, message, calculator_id, platform FROM feedback ORDER BY id DESC LIMIT 100\"",
     "lint": "expo lint",
     "test": "jest",
     "typecheck": "tsc --noEmit"

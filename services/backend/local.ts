@@ -1,19 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
-import { type Backend, BackendError, type Feedback, type Profile, type User, type UserData } from './types';
+import { type Backend, BackendError, type Profile, type User, type UserData } from './types';
 
 /**
- * A stand-in backend that keeps accounts and feedback on this device, so every screen and flow
+ * A stand-in backend that keeps accounts on this device, so every screen and flow
  * can be built and tested before a real service is connected. Nothing leaves the device: an
- * account exists only in this browser or app install, and feedback is not sent to anyone.
+ * account exists only in this browser or app install.
  * Passwords are stored only as salted SHA-256 hashes.
  */
 const KEYS = {
   accounts: '@caldoc_local/accounts',
   session: '@caldoc_local/session',
   userData: (id: string) => `@caldoc_local/user_data/${id}`,
-  feedback: '@caldoc_local/feedback',
 };
 
 interface StoredAccount {
@@ -122,12 +121,4 @@ export const localBackend: Backend = {
     const account = await requireSession();
     await writeJson(KEYS.userData(account.id), data);
   },
-
-  async sendFeedback(feedback: Feedback) {
-    const saved = await readJson<(Feedback & { sentAt: string })[]>(KEYS.feedback, []);
-    await writeJson(KEYS.feedback, [...saved, { ...feedback, sentAt: new Date().toISOString() }]);
-  },
 };
-
-/** Feedback the stand-in has kept on this device (for testing; a real backend stores it centrally). */
-export const localFeedback = () => readJson<(Feedback & { sentAt: string })[]>(KEYS.feedback, []);

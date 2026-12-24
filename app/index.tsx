@@ -9,19 +9,20 @@ import { CalculatorChip, CalculatorList } from '@/components/CalculatorList';
 import { SearchField } from '@/components/SearchField';
 import { SpecialtyFilter } from '@/components/SpecialtyFilter';
 import { SectionTitle } from '@/components/ui';
-import { colors } from '@/constants/colors';
-import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
+import { headingLevel } from '@/components/ui/webProps';
+import { themedStyles } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useNewSearch } from '@/context/NewSearchContext';
 import { useRecents } from '@/context/RecentsContext';
 import { type Calculation, CALCULATIONS, categoryName } from '@/data/calculations';
-import { POPULAR, searchCalculations } from '@/utils/search';
+import { FOR_NIGERIA, POPULAR, searchWithSuggestions } from '@/utils/search';
 
 const toCalculations = (ids: readonly string[]): Calculation[] =>
   ids.map(id => CALCULATIONS.find(calc => calc.id === id)).filter((calc): calc is Calculation => calc !== undefined);
 
 function ChipSection({ title, items, prefix, more }: { title: string; items: Calculation[]; prefix: string; more?: { href: string; label: string } }) {
+  const styles = useStyles();
   if (items.length === 0) return null;
   return (
     <View testID={`${prefix}-section`}>
@@ -42,6 +43,7 @@ function ChipSection({ title, items, prefix, more }: { title: string; items: Cal
 
 /** Quick ways in before anything is searched: the user's specialty, favourites, recent and common calculators. */
 function Shortcuts() {
+  const styles = useStyles();
   const { user } = useAuth();
   const { favorites } = useFavorites();
   const { recents } = useRecents();
@@ -64,16 +66,18 @@ function Shortcuts() {
       />
       <ChipSection title="Recently used" items={toCalculations(recents).slice(0, 6)} prefix="home-recent" />
       <ChipSection title="Commonly used" items={toCalculations(POPULAR)} prefix="home-popular" />
+      <ChipSection title="For practice in Nigeria" items={toCalculations(FOR_NIGERIA)} prefix="home-nigeria" />
 
       <View style={styles.footerLinks}>
         <Link href="/browse" testID="browse-all-link" style={styles.more}>
           Browse all {CALCULATIONS.length} calculators
         </Link>
-        {ACCOUNTS_AND_FEEDBACK ? (
-          <Link href={{ pathname: '/feedback', params: { kind: 'idea' } }} testID="suggest-link" style={styles.more}>
-            Missing a calculator? Suggest one
-          </Link>
-        ) : null}
+        <Link href={{ pathname: '/feedback', params: { kind: 'formula' } }} testID="suggest-link" style={styles.more}>
+          Missing a calculator? Request it
+        </Link>
+        <Link href={{ pathname: '/feedback', params: { kind: 'rating' } }} testID="rate-link" style={styles.more}>
+          Rate CalDoc
+        </Link>
       </View>
     </View>
   );
@@ -86,24 +90,27 @@ export default function HomeScreen() {
 }
 
 function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
+  const styles = useStyles();
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState<Category | null>(null);
   const searching = query.trim() !== '' || specialty !== null;
 
-  const results = useMemo(
-    () => searchCalculations(specialty ? CALCULATIONS.filter(calc => calc.category === specialty) : CALCULATIONS, query),
+  const { results, close } = useMemo(
+    () => searchWithSuggestions(specialty ? CALCULATIONS.filter(calc => calc.category === specialty) : CALCULATIONS, query),
     [specialty, query],
   );
 
-  // Enter opens the best match.
+  // Enter opens the best match, but not a guess at what a misspelt word meant.
   const openTopResult = () => {
-    if (query.trim() && results[0] && getCalculator(results[0].id)) {
+    if (query.trim() && !close && results[0] && getCalculator(results[0].id)) {
       router.push({ pathname: '/calculator/[id]', params: { id: results[0].id } });
     }
   };
 
-  const resultLabel = `${results.length} ${results.length === 1 ? 'calculator' : 'calculators'}` +
+  const resultLabel = close
+    ? `Nothing matches “${query.trim()}” exactly. Did you mean:`
+    : `${results.length} ${results.length === 1 ? 'calculator' : 'calculators'}` +
     (specialty ? ` in ${categoryName(specialty).toLowerCase()}` : '');
 
   return (
@@ -115,7 +122,7 @@ function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
       <View style={styles.column}>
         {/* The search sits higher once results are showing, so they fit on screen. */}
         <View style={[styles.hero, { paddingTop: searching ? 8 : Math.min(140, Math.max(24, height * 0.1)) }]}>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={styles.title} accessibilityRole="header" {...headingLevel(1)}>
             Find a calculator
           </Text>
           {!searching ? (
@@ -142,8 +149,17 @@ function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
               testID="search-results"
               calculations={results}
               showSpecialty={specialty === null}
-              emptyText={`No calculators match “${query.trim()}”. Try another word${ACCOUNTS_AND_FEEDBACK ? ', or suggest a calculator from the Feedback page' : ''}.`}
+              emptyText={`No calculators match “${query.trim()}”. Try another word, or ask for it to be added.`}
             />
+            {(results.length === 0 || close) && query.trim() ? (
+              <Link
+                href={{ pathname: '/feedback', params: { kind: 'formula', formula: query.trim() } }}
+                testID="request-calculator"
+                style={[styles.more, styles.request]}
+              >
+                Request this calculator
+              </Link>
+            ) : null}
           </View>
         ) : (
           <Shortcuts />
@@ -153,61 +169,65 @@ function HomeSearch({ autoFocus }: { autoFocus: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 48,
-  },
-  column: {
-    width: '100%',
-    maxWidth: 720,
-    alignSelf: 'center',
-  },
-  hero: {
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 32,
-    lineHeight: 40,
-    color: colors.text,
-    fontFamily: 'DMSans_700Bold',
-    textAlign: 'center',
-  },
-  subtitle: {
-    marginTop: 6,
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_400Regular',
-    textAlign: 'center',
-  },
-  results: {
-    marginTop: 16,
-  },
-  count: {
-    fontSize: 14,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_500Medium',
-    marginBottom: 10,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  more: {
-    marginTop: 12,
-    fontSize: 15,
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  footerLinks: {
-    marginTop: 20,
-    gap: 4,
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    request: {
+      textAlign: 'center',
+    },
+    screen: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    content: {
+      paddingHorizontal: 20,
+      paddingBottom: 48,
+    },
+    column: {
+      width: '100%',
+      maxWidth: 720,
+      alignSelf: 'center',
+    },
+    hero: {
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    title: {
+      fontSize: 32,
+      lineHeight: 40,
+      color: colors.text,
+      fontFamily: 'DMSans_700Bold',
+      textAlign: 'center',
+    },
+    subtitle: {
+      marginTop: 6,
+      fontSize: 16,
+      lineHeight: 24,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_400Regular',
+      textAlign: 'center',
+    },
+    results: {
+      marginTop: 16,
+    },
+    count: {
+      fontSize: 14,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_500Medium',
+      marginBottom: 10,
+    },
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    more: {
+      paddingVertical: 12,
+      fontSize: 15,
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    footerLinks: {
+      marginTop: 16,
+    },
+  }),
+);

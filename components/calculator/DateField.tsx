@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLongDate, localIsoDate, parseIsoDate } from '@/utils/dates';
-import { calculatorColors as colors } from './theme';
+import { themedStyles, useColors } from '@/context/ThemeContext';
 
 export interface DateFieldProps {
   /** The selected date as 'YYYY-MM-DD', or '' when nothing is selected. */
@@ -13,6 +13,8 @@ export interface DateFieldProps {
   label: string;
   hasError?: boolean;
   testID?: string;
+  /** The id of the message shown under the field when it has an error (web). */
+  errorId?: string;
 }
 
 /** A Date at local noon on the given calendar day, which is what the native pickers expect. */
@@ -24,6 +26,8 @@ const toPickerDate = (value: string): Date => {
 
 /** Native date field: opens the system date dialog on Android and an inline calendar on iOS. */
 export function DateField({ value, onChange, placeholder, label, hasError, testID }: DateFieldProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const [iosPickerOpen, setIosPickerOpen] = useState(false);
   const selected = parseIsoDate(value);
 
@@ -82,47 +86,49 @@ export function DateField({ value, onChange, placeholder, label, hasError, testI
   );
 }
 
-const styles = StyleSheet.create({
-  field: {
-    minHeight: 56,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  fieldActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
-  },
-  fieldError: {
-    borderColor: colors.danger,
-    backgroundColor: colors.dangerTint,
-  },
-  text: {
-    fontSize: 16,
-    color: colors.text,
-    fontFamily: 'DMSans_400Regular',
-  },
-  placeholder: {
-    color: colors.placeholder,
-  },
-  iosPicker: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-  },
-  doneButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  doneText: {
-    color: colors.primary,
-    fontSize: 16,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    field: {
+      minHeight: 56,
+      borderWidth: 1,
+      borderColor: colors.fieldBorder,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+    },
+    fieldActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primaryTint,
+    },
+    fieldError: {
+      borderColor: colors.danger,
+      backgroundColor: colors.dangerTint,
+    },
+    text: {
+      fontSize: 16,
+      color: colors.text,
+      fontFamily: 'DMSans_400Regular',
+    },
+    placeholder: {
+      color: colors.placeholder,
+    },
+    iosPicker: {
+      marginTop: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 8,
+    },
+    doneButton: {
+      alignSelf: 'flex-end',
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+    },
+    doneText: {
+      color: colors.primary,
+      fontSize: 16,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+  }),
+);

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { BookmarkSimpleIcon } from '@/components/icons';
-import { colors } from '@/constants/colors';
+import { themedStyles, useColors } from '@/context/ThemeContext';
 import { useFavorites } from '@/context/FavoritesContext';
 
 interface FavoriteButtonProps {
@@ -11,6 +11,8 @@ interface FavoriteButtonProps {
 
 /** Bookmark toggle used in the calculator lists and on the calculator screen. */
 export function FavoriteButton({ id, name }: FavoriteButtonProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const { toggleFavorite, isFavorite } = useFavorites();
   const saved = isFavorite(id);
 
@@ -19,9 +21,8 @@ export function FavoriteButton({ id, name }: FavoriteButtonProps) {
       testID={`favorite-${id}`}
       onPress={() => toggleFavorite(id)}
       accessibilityRole="button"
-      accessibilityLabel={saved ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
+      accessibilityLabel={saved ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
       accessibilityState={{ selected: saved }}
-      hitSlop={8}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
       <BookmarkSimpleIcon size={24} color={colors.primary} weight={saved ? 'fill' : 'regular'} />
@@ -29,11 +30,13 @@ export function FavoriteButton({ id, name }: FavoriteButtonProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    padding: 4,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    button: {
+      padding: 10,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+  }),
+);

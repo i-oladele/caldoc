@@ -5,8 +5,10 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Share, StyleSheet } from 'react-native';
 
 import { getCalculator } from '@/calculators';
+import { dark, light } from '@/constants/colors';
 import { byTestId, enterValues, queryByTestId, resetStorage, waitForCalculator } from './helpers';
 
 beforeEach(async () => {
@@ -65,6 +67,17 @@ describe('home', () => {
     expect(queryByTestId('search-results')).toBeNull();
   });
 
+  it('suggests calculators for a misspelt word, without opening one on Enter', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/' });
+    await waitForHome();
+    await fireEvent.changeText(byTestId('search-input'), 'artesunte');
+    expect(byTestId('result-count')).toHaveTextContent(/Did you mean/);
+    expect(byTestId('calculator-link-artesunate-dose')).toBeTruthy();
+    expect(byTestId('request-calculator')).toBeTruthy();
+    await fireEvent(byTestId('search-input'), 'submitEditing');
+    expect(app.getPathname()).toBe('/');
+  });
+
   it('opens the best match when you press Enter', async () => {
     const app = await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
@@ -85,15 +98,14 @@ describe('home', () => {
 });
 
 describe('sidebar (the menu on phones)', () => {
-  it('has the logo, New search, favourites, recent and About, and nothing else', async () => {
+  it('has the logo, New search, favourites, recent, Feedback and About, and nothing else', async () => {
     await renderRouter('./app', { initialUrl: '/' });
     await waitForHome();
     await fireEvent.press(byTestId('menu-button'));
 
-    for (const id of ['home-link', 'nav-new-search', 'sidebar-favorites', 'sidebar-recent', 'nav-about']) {
+    for (const id of ['home-link', 'nav-new-search', 'sidebar-favorites', 'sidebar-recent', 'nav-feedback', 'nav-about']) {
       expect(byTestId(id)).toBeTruthy();
     }
-    expect(queryByTestId('nav-feedback')).toBeNull();
     expect(queryByTestId('nav-account')).toBeNull();
     expect(visibleText()).not.toContain('Specialties');
     expect(queryByTestId('nav-browse')).toBeNull();
@@ -299,7 +311,7 @@ describe('calculator screen', () => {
     expect(byTestId('result-disclaimer')).toHaveTextContent(/decision aid/);
   });
 
-  it('clears the result when an input changes, so a stale result is never shown', async () => {
+  it('keeps the result up to date as inputs change, and hides it while one is missing', async () => {
     await renderRouter('./app', { initialUrl: '/calculator/bmi' });
     await waitForCalculator();
     await enterValues(getCalculator('bmi')!, { weight: '70', height: '175' });
@@ -307,7 +319,47 @@ describe('calculator screen', () => {
     expect(byTestId('calculator-result-value')).toHaveTextContent('22.9');
 
     await fireEvent.changeText(byTestId('field-weight'), '80');
+    expect(byTestId('calculator-result-value')).toHaveTextContent('26.1');
+
+    await fireEvent.changeText(byTestId('field-weight'), '');
     expect(queryByTestId('calculator-result')).toBeNull();
+    expect(byTestId('result-waiting')).toBeTruthy();
+
+    // Out of range is never calculated either.
+    await fireEvent.changeText(byTestId('field-weight'), '8000');
+    expect(queryByTestId('calculator-result')).toBeNull();
+  });
+
+  it('shows no result before Calculate is pressed', async () => {
+    await renderRouter('./app', { initialUrl: '/calculator/bmi' });
+    await waitForCalculator();
+    await enterValues(getCalculator('bmi')!, { weight: '70', height: '175' });
+    expect(queryByTestId('calculator-result')).toBeNull();
+  });
+
+  it('counts the answers on a long form, then shows the result beside the button', async () => {
+    await renderRouter('./app', { initialUrl: '/calculator/apgar' });
+    await waitForCalculator();
+    const apgar = getCalculator('apgar')!;
+    expect(byTestId('bar-progress')).toHaveTextContent('0 of 5 answered');
+    const values = Object.fromEntries(apgar.fields.map(field => [field.id, field.options!.at(-1)!.value]));
+    await fireEvent.press(byTestId(`field-${apgar.fields[0].id}-${values[apgar.fields[0].id]}`));
+    expect(byTestId('bar-progress')).toHaveTextContent('1 of 5 answered');
+
+    await enterValues(apgar, values);
+    await fireEvent.press(byTestId('calculate-button'));
+    expect(byTestId('bar-result')).toHaveTextContent(new RegExp(`^${byTestId('calculator-result-value').children.join('')}`));
+  });
+
+  it('shares the result as text', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await renderRouter('./app', { initialUrl: '/calculator/bmi' });
+    await waitForCalculator();
+    await enterValues(getCalculator('bmi')!, { weight: '70', height: '175' });
+    await fireEvent.press(byTestId('calculate-button'));
+    await fireEvent.press(byTestId('share-result'));
+    expect(share.mock.calls[0][0]).toEqual({ title: getCalculator('bmi')!.name, message: expect.stringContaining('Result: 22.9') });
+    share.mockRestore();
   });
 
   it('accepts a decimal comma', async () => {
@@ -373,6 +425,23 @@ describe('units', () => {
   });
 });
 
+describe('appearance', () => {
+  it('can be set to dark on the About page, and is remembered', async () => {
+    const titleColor = (testID: string) => StyleSheet.flatten(byTestId(testID).props.style).color;
+    await renderRouter('./app', { initialUrl: '/about' });
+    await waitFor(() => expect(byTestId('about-project')).toBeTruthy());
+    expect(titleColor('about-project')).toBe(light.textSecondary);
+    await fireEvent.press(byTestId('theme-dark'));
+    expect(titleColor('about-project')).toBe(dark.textSecondary);
+    await act(async () => {});
+
+    await screen.unmount();
+    await renderRouter('./app', { initialUrl: '/calculator/bmi' });
+    await waitForCalculator();
+    expect(titleColor('calculator-title')).toBe(dark.text);
+  });
+});
+
 describe('disclaimer', () => {
   it('is shown on first launch, before any calculator, and is remembered once accepted', async () => {
     await resetStorage({ disclaimerAccepted: false });
@@ -401,18 +470,11 @@ describe('disclaimer', () => {
   });
 });
 
-describe('accounts and feedback, switched off', () => {
-  it.each(['/account', '/feedback'])('%s leads home', async path => {
-    const app = await renderRouter('./app', { initialUrl: path });
+describe('accounts, switched off', () => {
+  it('/account leads home', async () => {
+    const app = await renderRouter('./app', { initialUrl: '/account' });
     await waitForHome();
     expect(app.getPathname()).toBe('/');
-    expect(queryByTestId('suggest-link')).toBeNull();
-  });
-
-  it('calculators do not offer to report a problem', async () => {
-    await renderRouter('./app', { initialUrl: '/calculator/bmi' });
-    await waitForCalculator();
-    expect(queryByTestId('report-problem')).toBeNull();
   });
 
   it('the About page says what CalDoc is and keeps', async () => {

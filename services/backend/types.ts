@@ -30,25 +30,6 @@ export interface UserData {
   preferredUnits: Record<string, string>;
 }
 
-export const FEEDBACK_KINDS = {
-  problem: 'Report a problem',
-  idea: 'Suggest an improvement or a calculator',
-  other: 'Something else',
-} as const;
-
-export type FeedbackKind = keyof typeof FEEDBACK_KINDS;
-
-export interface Feedback {
-  kind: FeedbackKind;
-  message: string;
-  /** Optional, so the team can reply. */
-  email?: string;
-  /** The calculator the feedback is about, if any. */
-  calculatorId?: string;
-  userId?: string;
-  platform: string;
-}
-
 /** A failure the user can act on (wrong password, email already registered...). */
 export class BackendError extends Error {
   constructor(
@@ -62,7 +43,7 @@ export class BackendError extends Error {
 }
 
 /**
- * Everything the app needs from a server. The app talks only to this interface, so connecting
+ * Everything accounts need from a server (feedback has its own: services/feedback.ts). The app talks only to this interface, so connecting
  * Supabase, Firebase or another service means writing one new implementation (see index.ts).
  */
 export interface Backend {
@@ -79,6 +60,4 @@ export interface Backend {
 
   loadUserData(): Promise<UserData | null>;
   saveUserData(data: UserData): Promise<void>;
-
-  sendFeedback(feedback: Feedback): Promise<void>;
 }

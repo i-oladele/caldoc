@@ -2,12 +2,14 @@ import { createElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { DateFieldProps } from './DateField';
-import { calculatorColors as colors } from './theme';
+import { themedStyles, useColors } from '@/context/ThemeContext';
 
 export type { DateFieldProps } from './DateField';
 
 /** Web date field: the browser's own date input, which already gives a calendar and keyboard entry. */
-export function DateField({ value, onChange, label, hasError, testID }: DateFieldProps) {
+export function DateField({ value, onChange, label, hasError, testID, errorId }: DateFieldProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.field, hasError && styles.fieldError]}>
       {createElement('input', {
@@ -15,6 +17,7 @@ export function DateField({ value, onChange, label, hasError, testID }: DateFiel
         value,
         'aria-label': label,
         'aria-invalid': hasError || undefined,
+        'aria-describedby': hasError ? errorId : undefined,
         'data-testid': testID,
         onChange: (event: { target: { value: string } }) => onChange(event.target.value),
         style: {
@@ -33,16 +36,18 @@ export function DateField({ value, onChange, label, hasError, testID }: DateFiel
   );
 }
 
-const styles = StyleSheet.create({
-  field: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    backgroundColor: colors.surface,
-  },
-  fieldError: {
-    borderColor: colors.danger,
-    backgroundColor: colors.dangerTint,
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    field: {
+      borderWidth: 1,
+      borderColor: colors.fieldBorder,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      backgroundColor: colors.surface,
+    },
+    fieldError: {
+      borderColor: colors.danger,
+      backgroundColor: colors.dangerTint,
+    },
+  }),
+);

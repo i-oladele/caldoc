@@ -28,6 +28,7 @@ import { lactateClearanceConfig } from './critical-care/lactate-clearance';
 import { news2Config } from './critical-care/news2';
 import { shockIndexConfig } from './critical-care/shock-index';
 import { sofaConfig } from './critical-care/sofa';
+import { bisapConfig } from './gastroenterology/bisap';
 import { glasgowBlatchfordConfig } from './gastroenterology/glasgow-blatchford';
 import { bmiConfig } from './general/bmi';
 import { bsaConfig } from './general/bsa';
@@ -63,6 +64,7 @@ import { jonesCriteriaConfig } from './infectious/jones-criteria';
 import { malariaParasiteDensityConfig } from './infectious/malaria-parasite-density';
 import { qsofaConfig } from './infectious/qsofa';
 import { quinineDoseConfig } from './infectious/quinine-dose';
+import { rabiesImmunoglobulinConfig } from './infectious/rabies-immunoglobulin';
 import { severeMalariaConfig } from './infectious/severe-malaria';
 import { sirsConfig } from './infectious/sirs';
 import { tbSymptomScreenConfig } from './infectious/tb-symptom-screen';
@@ -127,6 +129,7 @@ import { dilutionConfig } from './pharmacology/dilution';
 import { gravityInfusionConfig } from './pharmacology/gravity-infusion';
 import { infusionRateConfig } from './pharmacology/infusion-rate';
 import { naranjoConfig } from './pharmacology/naranjo';
+import { steroidConversionConfig } from './pharmacology/steroid-conversion';
 import { weightBasedDoseConfig } from './pharmacology/weight-based-dose';
 import { auditCConfig } from './psychiatry/audit-c';
 import { gad7Config } from './psychiatry/gad-7';
@@ -177,6 +180,7 @@ const CALCULATOR_LIST: CalculatorConfig[] = [
   news2Config,
   shockIndexConfig,
   sofaConfig,
+  bisapConfig,
   glasgowBlatchfordConfig,
   bmiConfig,
   bsaConfig,
@@ -212,6 +216,7 @@ const CALCULATOR_LIST: CalculatorConfig[] = [
   malariaParasiteDensityConfig,
   qsofaConfig,
   quinineDoseConfig,
+  rabiesImmunoglobulinConfig,
   severeMalariaConfig,
   sirsConfig,
   tbSymptomScreenConfig,
@@ -276,6 +281,7 @@ const CALCULATOR_LIST: CalculatorConfig[] = [
   gravityInfusionConfig,
   infusionRateConfig,
   naranjoConfig,
+  steroidConversionConfig,
   weightBasedDoseConfig,
   auditCConfig,
   gad7Config,

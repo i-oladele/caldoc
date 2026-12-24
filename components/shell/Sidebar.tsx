@@ -16,8 +16,9 @@ import {
   UserCircleIcon,
 } from '@/components/icons';
 import { isHovered } from '@/components/ui';
-import { colors } from '@/constants/colors';
-import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
+import { currentPage, headingLevel } from '@/components/ui/webProps';
+import { themedStyles, useColors } from '@/context/ThemeContext';
+import { ACCOUNTS } from '@/constants/features';
 import { DONATE_URL } from '@/constants/links';
 import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
@@ -33,10 +34,11 @@ const ICON = 20;
 /* Link passes only a plain style object to its child, so hover and active styles go on an inner view. */
 
 function CalculatorLink({ config, testID, onNavigate }: { config: CalculatorConfig; testID: string; onNavigate?: () => void }) {
+  const styles = useStyles();
   const active = usePathname() === `/calculator/${config.id}`;
   return (
     <Link href={`/calculator/${config.id}`} onPress={onNavigate} asChild>
-      <Pressable testID={testID} accessibilityRole="link" accessibilityState={{ selected: active }} style={styles.outer}>
+      <Pressable testID={testID} accessibilityRole="link" accessibilityState={{ selected: active }} {...currentPage(active)} style={styles.outer}>
         {state => (
           <View style={[styles.item, (state.pressed || isHovered(state)) && styles.hover, active && styles.active]}>
             <Text style={[styles.itemName, active && styles.activeText]} numberOfLines={2}>
@@ -51,11 +53,12 @@ function CalculatorLink({ config, testID, onNavigate }: { config: CalculatorConf
 }
 
 function Section({ icon, title, count, testID, children }: { icon: ReactNode; title: string; count?: number; testID: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View testID={testID} style={styles.section}>
       <View style={styles.sectionHeader}>
         <View style={styles.iconTile}>{icon}</View>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
+        <Text style={styles.sectionTitle} accessibilityRole="header" {...headingLevel(2)}>
           {title}
         </Text>
         {count ? <Text style={styles.count}>{count}</Text> : null}
@@ -80,6 +83,8 @@ function FooterLink({
   onNavigate?: () => void;
   accessibilityLabel?: string;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const active = isActive(usePathname(), href);
   return (
     <Link href={href} onPress={onNavigate} asChild>
@@ -88,6 +93,7 @@ function FooterLink({
         accessibilityRole="link"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ selected: active }}
+        {...currentPage(active)}
         style={styles.outer}
       >
         {state => (
@@ -108,6 +114,7 @@ function FooterLink({
 }
 
 function AccountLink({ onNavigate }: { onNavigate?: () => void }) {
+  const styles = useStyles();
   const { user } = useAuth();
   if (!user) {
     return (
@@ -149,6 +156,8 @@ function AccountLink({ onNavigate }: { onNavigate?: () => void }) {
 
 /** An icon that goes to the home screen with an empty search, ready to type, from anywhere. */
 function NewSearchButton({ onNavigate }: { onNavigate?: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { requestNewSearch } = useNewSearch();
   const pathname = usePathname();
 
@@ -183,9 +192,11 @@ const configsFor = (ids: readonly string[], max: number) =>
 
 /**
  * The app's navigation: the logo (home), the user's favourite and recent calculators, and links to
- * About and, when they are switched on, Feedback and the account. Always shown on wide screens; opened from the menu on phones.
+ * Feedback, About and, when it is switched on, the account. Always shown on wide screens; opened from the menu on phones.
  */
 export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { favorites } = useFavorites();
   const { recents } = useRecents();
   const donateUrl = Platform.OS === 'web' ? DONATE_URL : null;
@@ -253,15 +264,13 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
       </ScrollView>
 
       <View style={styles.footer}>
-        {ACCOUNTS_AND_FEEDBACK ? (
-          <FooterLink
-            href="/feedback"
-            label="Feedback"
-            icon={color => <ChatCircleTextIcon size={ICON} color={color} />}
-            testID="nav-feedback"
-            onNavigate={onNavigate}
-          />
-        ) : null}
+        <FooterLink
+          href="/feedback"
+          label="Feedback"
+          icon={color => <ChatCircleTextIcon size={ICON} color={color} />}
+          testID="nav-feedback"
+          onNavigate={onNavigate}
+        />
         <FooterLink
           href="/about"
           label="About"
@@ -279,173 +288,174 @@ export function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onCl
             )}
           </Pressable>
         ) : null}
-        {ACCOUNTS_AND_FEEDBACK ? <AccountLink onNavigate={onNavigate} /> : null}
+        {ACCOUNTS ? <AccountLink onNavigate={onNavigate} /> : null}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingLeft: 8,
-    paddingRight: 10,
-    paddingTop: 16,
-    paddingBottom: 12,
-  },
-  brand: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandText: {
-    fontSize: 22,
-    color: colors.text,
-    fontFamily: 'DMSans_700Bold',
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 10,
-    paddingTop: 8,
-    paddingBottom: 16,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 8,
-    marginBottom: 6,
-  },
-  iconTile: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sectionTitle: {
-    flex: 1,
-    fontSize: 15,
-    color: colors.text,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  count: {
-    minWidth: 22,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 10,
-    backgroundColor: colors.subtle,
-    textAlign: 'center',
-    fontSize: 12,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_600SemiBold',
-    overflow: 'hidden',
-  },
-  outer: {
-    borderRadius: 8,
-  },
-  item: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginLeft: 36,
-    borderRadius: 8,
-  },
-  hover: {
-    backgroundColor: colors.subtle,
-  },
-  active: {
-    backgroundColor: colors.primaryTint,
-  },
-  activeText: {
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  itemName: {
-    fontSize: 14,
-    lineHeight: 19,
-    color: colors.text,
-    fontFamily: 'DMSans_500Medium',
-  },
-  itemSpecialty: {
-    marginTop: 1,
-    fontSize: 12,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_400Regular',
-  },
-  more: {
-    marginLeft: 46,
-    marginTop: 4,
-    fontSize: 14,
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  empty: {
-    marginLeft: 46,
-    marginRight: 8,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_400Regular',
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    paddingBottom: 14,
-    gap: 2,
-  },
-  footerLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 42,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  footerText: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    fontFamily: 'DMSans_500Medium',
-  },
-  accountText: {
-    flex: 1,
-    paddingVertical: 6,
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    marginLeft: -5,
-    marginRight: -5,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontFamily: 'DMSans_700Bold',
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    brandRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: 8,
+      paddingRight: 6,
+      paddingTop: 16,
+      paddingBottom: 12,
+    },
+    brand: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    iconButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    brandText: {
+      fontSize: 22,
+      color: colors.text,
+      fontFamily: 'DMSans_700Bold',
+    },
+    scroll: {
+      flex: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: 10,
+      paddingTop: 8,
+      paddingBottom: 16,
+    },
+    section: {
+      marginBottom: 24,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 8,
+      marginBottom: 6,
+    },
+    iconTile: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      backgroundColor: colors.primaryTint,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sectionTitle: {
+      flex: 1,
+      fontSize: 15,
+      color: colors.text,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    count: {
+      minWidth: 22,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 10,
+      backgroundColor: colors.subtle,
+      textAlign: 'center',
+      fontSize: 12,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_600SemiBold',
+      overflow: 'hidden',
+    },
+    outer: {
+      borderRadius: 8,
+    },
+    item: {
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      marginLeft: 36,
+      borderRadius: 8,
+    },
+    hover: {
+      backgroundColor: colors.subtle,
+    },
+    active: {
+      backgroundColor: colors.primaryTint,
+    },
+    activeText: {
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    itemName: {
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.text,
+      fontFamily: 'DMSans_500Medium',
+    },
+    itemSpecialty: {
+      marginTop: 1,
+      fontSize: 12,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_400Regular',
+    },
+    more: {
+      marginLeft: 46,
+      paddingVertical: 12,
+      fontSize: 14,
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    empty: {
+      marginLeft: 46,
+      marginRight: 8,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_400Regular',
+    },
+    footer: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.divider,
+      paddingHorizontal: 10,
+      paddingTop: 10,
+      paddingBottom: 14,
+      gap: 2,
+    },
+    footerLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+    },
+    footerText: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      fontFamily: 'DMSans_500Medium',
+    },
+    accountText: {
+      flex: 1,
+      paddingVertical: 6,
+    },
+    avatar: {
+      width: 28,
+      height: 28,
+      marginLeft: -5,
+      marginRight: -5,
+      borderRadius: 14,
+      backgroundColor: colors.primaryFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      color: colors.onFill,
+      fontSize: 13,
+      fontFamily: 'DMSans_700Bold',
+    },
+  }),
+);

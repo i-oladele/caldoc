@@ -116,6 +116,11 @@ export const WORKED_EXAMPLES: Record<string, Example[]> = {
     [{ weight: '50', age: 'older', dehydration: 'severe' }, 5000, 'over 3 hours'],
   ],
 
+  'rabies-immunoglobulin': [
+    [{ weight: '60', product: 'human', strength: '150' }, 1200, '1200 IU = 8 mL'],
+    [{ weight: '20', product: 'equine', strength: '300' }, 800, '800 IU = 2.7 mL'],
+  ],
+
   // Mental health
   'phq-9': [
     [all(PHQ, '1'), 9, 'Mild'],
@@ -569,7 +574,19 @@ export const WORKED_EXAMPLES: Record<string, Example[]> = {
     [{ ...all(NIHSS, '2'), leftArm: '4', rightArm: '4', leftLeg: '4', rightLeg: '4', loc: '3', visual: '3', facial: '3', language: '3' }, 42, 'Severe'],
   ],
 
+  // Gastroenterology
+  bisap: [
+    [{ urea: true, sirs: true, effusion: true }, 3, 'High risk'],
+    [{ sirs: true, age: true }, 2, 'Lower risk'],
+  ],
+
   // Pharmacology
+  'steroid-conversion': [
+    [{ from: 'dexamethasone', dose: '6', to: 'prednisolone' }, 40, '40 mg of prednisolone'],
+    [{ from: 'prednisolone', dose: '40', to: 'hydrocortisone' }, 160],
+    [{ from: 'hydrocortisone', dose: '100', to: 'dexamethasone' }, 3.75],
+    [{ from: 'cortisone', dose: '25', to: 'betamethasone' }, 0.6],
+  ],
   'weight-based-dose': [
     [{ weight: '12', perKg: '15', strength: '120', perVolume: '5', times: '4' }, 180, '180 mg = 7.5 mL'],
     [{ weight: '80', perKg: '15', maximum: '1000', perVolume: '5', times: '4' }, 1000, '1000 mg per dose'],

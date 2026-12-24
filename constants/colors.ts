@@ -1,23 +1,71 @@
-/** CalDoc's colours, shared by every screen. */
-export const colors = {
+/**
+ * CalDoc's colours, light and dark. Text colours have a contrast of at least 4.5:1 and field
+ * borders 3:1 against what they sit on, in both (checked in tests/colors.test.ts).
+ */
+export const light = {
+  /** Links, icons and selected outlines. */
   primary: '#3D50B5',
-  primaryHover: '#3444A3',
-  primaryPressed: '#2D3A8D',
+  /** Filled buttons and chips; text on them is onFill. */
+  primaryFill: '#3D50B5',
+  primaryFillHover: '#3444A3',
+  primaryFillPressed: '#2D3A8D',
+  onFill: '#FFFFFF',
   primaryTint: '#F6F8FF',
   text: '#1A1A1A',
-  textSecondary: '#4A4A4A',
+  textSecondary: '#444444',
   textMuted: '#666666',
-  placeholder: '#8A8A8A',
+  placeholder: '#6B6B6B',
   border: '#E0E0E0',
-  divider: 'rgba(0, 0, 0, 0.1)',
+  fieldBorder: '#8A8A8A',
+  divider: 'rgba(0, 0, 0, 0.12)',
   surface: '#FFFFFF',
   background: '#F8F9FA',
+  sidebar: '#FBFBFC',
   subtle: '#F4F4F4',
   danger: '#B91C1C',
+  dangerFill: '#B91C1C',
   dangerTint: '#FEF2F2',
+  dangerBorder: '#FCA5A5',
   success: '#15803D',
   successTint: '#F0FDF4',
-  noticeTint: '#FFFBEB',
-  noticeBorder: '#FDE68A',
+  successBorder: '#86EFAC',
+  warning: '#B45309',
+  warningTint: '#FFFBEB',
+  warningBorder: '#FDE68A',
   noticeText: '#92400E',
-} as const;
+  overlay: 'rgba(0, 0, 0, 0.35)',
+};
+
+export type Colors = Readonly<Record<keyof typeof light, string>>;
+
+export const dark: Colors = {
+  primary: '#AAB6FF',
+  primaryFill: '#4C5FCC',
+  primaryFillHover: '#5A6CD6',
+  primaryFillPressed: '#3F50B0',
+  onFill: '#FFFFFF',
+  primaryTint: '#20263F',
+  text: '#F1F2F5',
+  textSecondary: '#CDD0D8',
+  textMuted: '#A6ABB8',
+  placeholder: '#A0A5B2',
+  border: '#343945',
+  fieldBorder: '#747B8C',
+  divider: 'rgba(255, 255, 255, 0.14)',
+  surface: '#17191F',
+  background: '#0F1014',
+  sidebar: '#131519',
+  subtle: '#23262E',
+  danger: '#FCA5A5',
+  dangerFill: '#B91C1C',
+  dangerTint: '#331A1D',
+  dangerBorder: '#7F3034',
+  success: '#86EFAC',
+  successTint: '#14291C',
+  successBorder: '#2C6B43',
+  warning: '#FCD34D',
+  warningTint: '#2D2513',
+  warningBorder: '#6E5617',
+  noticeText: '#FCD34D',
+  overlay: 'rgba(0, 0, 0, 0.6)',
+};

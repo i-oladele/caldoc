@@ -4,3 +4,6 @@
  * nonprofits).
  */
 export const DONATE_URL: string | null = null;
+
+/** Where the web app is published. */
+export const SITE_URL = 'https://caldoc.kunleoladele.com';

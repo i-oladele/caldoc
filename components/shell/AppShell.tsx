@@ -4,13 +4,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CaretLeftIcon, ListIcon } from '@/components/icons';
-import { colors } from '@/constants/colors';
+import { themedStyles, useColors } from '@/context/ThemeContext';
 import { MenuDrawer } from './MenuDrawer';
 import { useIsWide } from './nav';
 import { Sidebar } from './Sidebar';
 
 /** Phones: a menu button, and a back button on inner pages. No bar, so the page keeps the space. */
 function PhoneControls({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   // With no history, e.g. after opening a link straight to a calculator, Back goes home.
@@ -50,6 +52,7 @@ function PhoneControls({ onOpenMenu }: { onOpenMenu: () => void }) {
  * opened from a menu button.
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const wide = useIsWide();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -59,10 +62,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (wide) {
     return (
       <View style={styles.wide}>
-        <View testID="sidebar" style={[styles.sidebar, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View testID="sidebar" role="navigation" aria-label="Main" style={[styles.sidebar, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <Sidebar />
         </View>
-        <View style={styles.main}>{children}</View>
+        <View role="main" style={styles.main}>{children}</View>
       </View>
     );
   }
@@ -70,44 +73,46 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <View style={styles.narrow}>
       <PhoneControls onOpenMenu={() => setMenuOpenOn(pathname)} />
-      <View style={styles.main}>{children}</View>
+      <View role="main" style={styles.main}>{children}</View>
       <MenuDrawer visible={menuOpenOn === pathname} onClose={() => setMenuOpenOn(null)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wide: {
-    flex: 1,
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-  },
-  narrow: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  sidebar: {
-    width: 272,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: colors.divider,
-    backgroundColor: '#FBFBFC',
-  },
-  main: {
-    flex: 1,
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingBottom: 2,
-    backgroundColor: colors.surface,
-  },
-  controlButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    wide: {
+      flex: 1,
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+    },
+    narrow: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    sidebar: {
+      width: 272,
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightColor: colors.divider,
+      backgroundColor: colors.sidebar,
+    },
+    main: {
+      flex: 1,
+    },
+    controls: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingBottom: 2,
+      backgroundColor: colors.surface,
+    },
+    controlButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

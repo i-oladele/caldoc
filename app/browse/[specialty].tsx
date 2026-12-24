@@ -6,7 +6,7 @@ import { CATEGORIES, type Category } from '@/calculators/types';
 import { CalculatorList } from '@/components/CalculatorList';
 import { NotFound } from '@/components/NotFound';
 import { Page } from '@/components/ui';
-import { colors } from '@/constants/colors';
+import { themedStyles } from '@/context/ThemeContext';
 import { CALCULATIONS, categoryName } from '@/data/calculations';
 import { searchCalculations } from '@/utils/search';
 
@@ -14,6 +14,7 @@ const isCategory = (value: unknown): value is Category =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(CATEGORIES, value);
 
 export default function SpecialtyScreen() {
+  const styles = useStyles();
   const { specialty } = useLocalSearchParams<{ specialty: string }>();
   if (!isCategory(specialty)) {
     return <NotFound title="Specialty not found" message="There is no specialty at this address." />;
@@ -38,11 +39,14 @@ export default function SpecialtyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  back: {
-    marginTop: 20,
-    fontSize: 15,
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    back: {
+      marginTop: 12,
+      paddingVertical: 12,
+      fontSize: 15,
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+  }),
+);

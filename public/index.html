@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CalDoc: clinical calculators</title>
+    <!-- page-meta: replaced for each calculator by scripts/finish-web-build.js -->
+    <meta name="description" content="Free clinical calculators for healthcare professionals, each with its formula and references." />
+    <meta property="og:title" content="CalDoc: clinical calculators" />
+    <meta property="og:description" content="Free clinical calculators for healthcare professionals, each with its formula and references." />
+    <meta property="og:url" content="https://caldoc.kunleoladele.com/" />
+    <!-- /page-meta -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CalDoc" />
+    <meta property="og:image" content="https://caldoc.kunleoladele.com/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="CalDoc: clinical calculators, each with its formula and references" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <style>
+      html, body { height: 100%; }
+      /* Screens scroll inside the app, not the page. */
+      body { margin: 0; overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+      :focus-visible { outline: 2px solid #5C70D6; outline-offset: 2px; }
+      [role='radio']:focus-visible, [role='checkbox']:focus-visible, [role='tab']:focus-visible { outline-offset: -2px; }
+      input:focus-visible, textarea:focus-visible { outline: none; }
+      /* Shown at once, until the app has loaded (removed in components/Disclaimer.tsx). */
+      #splash {
+        position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 14px;
+        background: #FFFFFF; color: #1A1A1A; font: 700 30px/1 system-ui, sans-serif;
+      }
+      .dark, .dark #splash { background: #17191F; color: #F1F2F5; }
+    </style>
+    <script>
+      // The colours chosen on the About page (context/ThemeContext.tsx), before anything is drawn.
+      (function () {
+        var choice = null;
+        try { choice = localStorage.getItem('@caldoc_theme'); } catch (e) {}
+        var dark = choice === 'dark' || (choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (!dark) return;
+        document.documentElement.className = 'dark';
+        document.documentElement.style.colorScheme = 'dark';
+        document.querySelector('meta[name=theme-color]').content = '#17191F';
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>CalDoc needs JavaScript to run its calculators.</noscript>
+    <div id="splash" role="status" aria-label="CalDoc is loading">
+      <svg width="48" height="48" viewBox="0 0 1024 1024" aria-hidden="true">
+        <rect width="1024" height="1024" rx="230" fill="#3D50B5" />
+        <g fill="#FFFFFF">
+          <path d="M260 204h72a56 56 0 0 1 56 56v72a56 56 0 0 1-56 56h-72a56 56 0 0 1-56-56v-72a56 56 0 0 1 56-56zM692 204h72a56 56 0 0 1 56 56v72a56 56 0 0 1-56 56h-72a56 56 0 0 1-56-56v-72a56 56 0 0 1 56-56zM260 636h72a56 56 0 0 1 56 56v72a56 56 0 0 1-56 56h-72a56 56 0 0 1-56-56v-72a56 56 0 0 1 56-56zM692 636h72a56 56 0 0 1 56 56v72a56 56 0 0 1-56 56h-72a56 56 0 0 1-56-56v-72a56 56 0 0 1 56-56z" fill-opacity="0.34" />
+          <rect x="420" y="204" width="184" height="184" rx="56" />
+          <rect x="204" y="420" width="184" height="184" rx="56" />
+          <rect x="420" y="420" width="184" height="184" rx="56" />
+          <rect x="636" y="420" width="184" height="184" rx="56" />
+          <rect x="420" y="636" width="184" height="184" rx="56" />
+        </g>
+      </svg>
+      CalDoc
+    </div>
+    <div id="root"></div>
+  </body>
+</html>

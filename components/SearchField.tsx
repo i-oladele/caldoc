@@ -2,7 +2,8 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, type TextStyle } from 'react-native';
 
 import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
-import { colors } from '@/constants/colors';
+import { web } from '@/components/ui/webProps';
+import { themedStyles, useColors } from '@/context/ThemeContext';
 
 const WEB_NO_OUTLINE = { outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle;
 
@@ -23,6 +24,8 @@ export function SearchField({
   onSubmit,
   autoFocus = false,
 }: SearchFieldProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
 
@@ -38,6 +41,7 @@ export function SearchField({
     <Pressable
       onPress={() => inputRef.current?.focus()}
       accessible={false}
+      {...web({ role: 'search', tabIndex: -1 })}
       style={[styles.container, focused && styles.containerFocused]}
     >
       <TextInput
@@ -46,7 +50,8 @@ export function SearchField({
         style={[styles.input, Platform.OS === 'web' && WEB_NO_OUTLINE]}
         placeholder={placeholder}
         accessibilityLabel={placeholder}
-        accessibilityRole="search"
+        // On the web this role belongs to the box around the field, not the field itself.
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'search'}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
@@ -66,38 +71,47 @@ export function SearchField({
             onChangeText('');
             inputRef.current?.focus();
           }}
-          hitSlop={10}
+          style={styles.clear}
         >
-          <XIcon size={18} color="#7C7C7C" />
+          <XIcon size={18} color={colors.placeholder} />
         </Pressable>
       ) : !focused ? (
-        <MagnifyingGlassIcon size={22} color="#7C7C7C" />
+        <MagnifyingGlassIcon size={22} color={colors.placeholder} />
       ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.subtle,
-    marginVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    height: 50,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  containerFocused: {
-    backgroundColor: colors.surface,
-    borderColor: colors.primary,
-  },
-  input: {
-    flex: 1,
-    height: '100%',
-    fontSize: 16,
-    color: colors.text,
-    fontFamily: 'DMSans_400Regular',
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.subtle,
+      marginVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      height: 50,
+      borderWidth: 1,
+      borderColor: colors.fieldBorder,
+    },
+    clear: {
+      width: 44,
+      height: 44,
+      marginRight: -13,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    containerFocused: {
+      backgroundColor: colors.surface,
+      borderColor: colors.primary,
+    },
+    input: {
+      flex: 1,
+      height: '100%',
+      fontSize: 16,
+      color: colors.text,
+      fontFamily: 'DMSans_400Regular',
+    },
+  }),
+);

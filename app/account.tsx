@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CATEGORIES, type Category } from '@/calculators/types';
-import { Button, ChoiceGroup, Notice, Page, SectionTitle, TextField, textStyles } from '@/components/ui';
-import { colors } from '@/constants/colors';
-import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
+import { Button, ChoiceGroup, Notice, Page, SectionTitle, TextField, useTextStyles } from '@/components/ui';
+import { themedStyles, useColors } from '@/context/ThemeContext';
+import { optionProps } from '@/components/ui/webProps';
+import { ACCOUNTS } from '@/constants/features';
 import { useAuth } from '@/context/AuthContext';
 import { BackendError, type Profile, type Role, ROLES } from '@/services/backend';
 
@@ -64,6 +65,8 @@ function ProfileFields({
 const toSpecialty = (value: string): Category | null => (value === 'none' ? null : (value as Category));
 
 function SignedOut() {
+  const styles = useStyles();
+  const textStyles = useTextStyles();
   const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [name, setName] = useState('');
@@ -115,6 +118,7 @@ function SignedOut() {
             testID={`account-tab-${key}`}
             accessibilityRole="tab"
             accessibilityState={{ selected: mode === key }}
+            {...optionProps('tab', mode === key, mode === key)}
             onPress={() => switchMode(key)}
             style={[styles.tab, mode === key && styles.tabActive]}
           >
@@ -177,6 +181,8 @@ function SignedOut() {
 }
 
 function SignedIn() {
+  const styles = useStyles();
+  const textStyles = useTextStyles();
   const { user, signOut, updateProfile, deleteAccount } = useAuth();
   const profile = user!.profile;
   const [name, setName] = useState(profile.name);
@@ -269,10 +275,11 @@ function SignedIn() {
 }
 
 export default function AccountRoute() {
-  return ACCOUNTS_AND_FEEDBACK ? <AccountScreen /> : <Redirect href="/" />;
+  return ACCOUNTS ? <AccountScreen /> : <Redirect href="/" />;
 }
 
 function AccountScreen() {
+  const colors = useColors();
   const { user, loading, connected } = useAuth();
 
   return (
@@ -291,69 +298,71 @@ function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    marginBottom: 20,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabActive: {
-    borderBottomColor: colors.primary,
-  },
-  tabText: {
-    fontSize: 15,
-    color: colors.textMuted,
-    fontFamily: 'DMSans_500Medium',
-  },
-  tabTextActive: {
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  intro: {
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  legal: {
-    marginBottom: 14,
-  },
-  legalLink: {
-    color: colors.primary,
-    fontFamily: 'DMSans_600SemiBold',
-  },
-  strong: {
-    fontFamily: 'DMSans_600SemiBold',
-    color: colors.text,
-  },
-  formError: {
-    color: colors.danger,
-    fontSize: 14,
-    marginBottom: 12,
-    fontFamily: 'DMSans_500Medium',
-  },
-  actions: {
-    gap: 12,
-    alignItems: 'flex-start',
-  },
-  confirm: {
-    alignSelf: 'stretch',
-    gap: 12,
-    padding: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    backgroundColor: colors.dangerTint,
-  },
-  confirmButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    tabs: {
+      flexDirection: 'row',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      marginBottom: 20,
+    },
+    tab: {
+      flex: 1,
+      paddingVertical: 12,
+      alignItems: 'center',
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+    },
+    tabActive: {
+      borderBottomColor: colors.primary,
+    },
+    tabText: {
+      fontSize: 15,
+      color: colors.textMuted,
+      fontFamily: 'DMSans_500Medium',
+    },
+    tabTextActive: {
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    intro: {
+      marginTop: 4,
+      marginBottom: 16,
+    },
+    legal: {
+      marginBottom: 14,
+    },
+    legalLink: {
+      color: colors.primary,
+      fontFamily: 'DMSans_600SemiBold',
+    },
+    strong: {
+      fontFamily: 'DMSans_600SemiBold',
+      color: colors.text,
+    },
+    formError: {
+      color: colors.danger,
+      fontSize: 14,
+      marginBottom: 12,
+      fontFamily: 'DMSans_500Medium',
+    },
+    actions: {
+      gap: 12,
+      alignItems: 'flex-start',
+    },
+    confirm: {
+      alignSelf: 'stretch',
+      gap: 12,
+      padding: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.danger,
+      backgroundColor: colors.dangerTint,
+    },
+    confirmButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+  }),
+);

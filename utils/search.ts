@@ -7,7 +7,19 @@ export const SPECIALTIES: Category[] = [...new Set(CALCULATIONS.map(calc => calc
 );
 
 /** Commonly used calculators, offered on the home screen before anything is searched. */
-export const POPULAR = ['cha2ds2-vasc', 'egfr', 'curb65', 'gcs', 'meld', 'bmi', 'qtc', 'wells-dvt'];
+export const POPULAR = ['gcs', 'egfr', 'bmi', 'gestational-age', 'cha2ds2-vasc', 'curb65', 'qtc', 'wells-dvt'];
+
+/** Calculators for conditions seen often in Nigeria, also offered on the home screen. */
+export const FOR_NIGERIA = [
+  'artesunate-dose',
+  'artemether-lumefantrine',
+  'severe-malaria',
+  'genotype-inheritance',
+  'weight-based-dose',
+  'weight-by-age',
+  'who-rehydration',
+  'muac',
+];
 
 /** Everyday words for each specialty, so "kidney" finds the nephrology calculators. */
 const SPECIALTY_WORDS: Record<Category, string[]> = {
@@ -32,7 +44,7 @@ const SPECIALTY_WORDS: Record<Category, string[]> = {
 /** Terms people search for that are not in a calculator's name or description. */
 const KEYWORDS: Record<string, string[]> = {
   abi: ['pad', 'peripheral arterial disease', 'claudication'],
-  'cha2ds2-vasc': ['af', 'atrial fibrillation', 'stroke', 'anticoagulation', 'chads'],
+  'cha2ds2-vasc': ['chadsvasc', 'chads vasc', 'af', 'atrial fibrillation', 'stroke', 'anticoagulation', 'chads'],
   cha2ds2: ['af', 'atrial fibrillation', 'stroke'],
   framingham: ['cvd risk', 'cardiovascular risk', 'statin'],
   reynolds: ['cvd risk', 'cardiovascular risk', 'crp'],
@@ -105,7 +117,7 @@ const KEYWORDS: Record<string, string[]> = {
   'new-ballard': ['gestational age', 'preterm', 'premature', 'prematurity'],
   'thompson-hie': ['birth asphyxia', 'encephalopathy', 'cooling'],
   'exchange-transfusion': ['jaundice', 'ebt', 'kernicterus', 'hyperbilirubinaemia', 'bilirubin'],
-  'glucose-infusion-rate': ['gir', 'dextrose', 'hypoglycaemia', 'hypoglycemia'],
+  'glucose-infusion-rate': ['low blood sugar', 'gir', 'dextrose', 'hypoglycaemia', 'hypoglycemia'],
   blantyre: ['bcs', 'cerebral malaria', 'child coma'],
   'bedside-schwartz': ['gfr', 'kidney', 'renal', 'nephrology', 'ckd'],
   'ett-size': ['endotracheal', 'intubation', 'airway', 'ett'],
@@ -120,7 +132,7 @@ const KEYWORDS: Record<string, string[]> = {
   robson: ['caesarean', 'cesarean', 'cs', 'ten group'],
   'flamm-vbac': ['caesarean', 'cesarean', 'trial of labour', 'tolac'],
   minipiers: ['preeclampsia', 'eclampsia', 'hypertension', 'pih'],
-  'gestational-diabetes': ['gdm', 'glucose tolerance'],
+  'gestational-diabetes': ['blood sugar', 'gdm', 'glucose tolerance'],
   'preeclampsia-aspirin': ['preeclampsia', 'eclampsia', 'pih'],
   'red-cell-indices': ['anaemia', 'anemia', 'pcv', 'microcytic', 'macrocytic'],
   'neutrophil-count': ['anc', 'neutropenia', 'febrile neutropenia', 'sepsis'],
@@ -135,7 +147,7 @@ const KEYWORDS: Record<string, string[]> = {
   'timi-nstemi': ['acs', 'mi', 'heart attack', 'myocardial infarction', 'angina'],
   'lv-mass': ['lvh', 'echo', 'hypertrophy', 'hypertension', 'lvmi'],
   'ecg-lvh': ['hypertrophy', 'hypertension', 'left ventricular hypertrophy'],
-  'bp-grade': ['hypertension', 'high blood pressure', 'htn', 'hypertensive emergency'],
+  'bp-grade': ['bp', 'hypertension', 'high blood pressure', 'htn', 'hypertensive emergency'],
   'wells-pe': ['pulmonary embolism', 'clot', 'vte'],
   perc: ['pulmonary embolism', 'clot', 'vte'],
   crb65: ['cap', 'curb'],
@@ -153,11 +165,11 @@ const KEYWORDS: Record<string, string[]> = {
   'ckd-stage': ['chronic kidney disease', 'albuminuria', 'proteinuria', 'acr'],
   'kdigo-aki': ['acute kidney injury', 'renal failure', 'oliguria'],
   'kt-v': ['haemodialysis', 'hemodialysis', 'urea reduction ratio'],
-  'corrected-sodium': ['dka', 'hhs', 'hyponatraemia', 'hyponatremia'],
-  'sodium-change': ['hyponatraemia', 'hyponatremia', 'hypernatraemia', 'hypertonic saline'],
-  'free-water-deficit': ['hypernatraemia', 'hypernatremia', 'dehydration'],
-  'estimated-average-glucose': ['a1c', 'diabetes', 'eag'],
-  findrisc: ['prediabetes'],
+  'corrected-sodium': ['low sodium', 'dka', 'hhs', 'hyponatraemia', 'hyponatremia'],
+  'sodium-change': ['low sodium', 'high sodium', 'hyponatraemia', 'hyponatremia', 'hypernatraemia', 'hypertonic saline'],
+  'free-water-deficit': ['high sodium', 'hypernatraemia', 'hypernatremia', 'dehydration'],
+  'estimated-average-glucose': ['blood sugar', 'hba1c', 'a1c', 'diabetes', 'eag'],
+  findrisc: ['blood sugar', 'diabetes risk', 'prediabetes'],
   winters: ['acidosis', 'compensation', 'abg', 'blood gas', 'winter'],
   'waist-ratio': ['obesity', 'whr', 'whtr', 'belly'],
   parkland: ['resuscitation', 'burn'],
@@ -175,51 +187,151 @@ const KEYWORDS: Record<string, string[]> = {
   'ich-score': ['haemorrhagic stroke', 'brain bleed', 'intracranial'],
   nihss: ['cva', 'thrombolysis'],
   'weight-based-dose': ['mg/kg', 'syrup', 'paracetamol', 'paediatric dose', 'pediatric dose'],
+  'rabies-immunoglobulin': ['dog bite', 'animal bite', 'rig', 'hrig', 'erig', 'post-exposure'],
+  bisap: ['pancreas', 'pancreatitis'],
+  'steroid-conversion': ['corticosteroid', 'prednisolone', 'hydrocortisone', 'dexamethasone', 'methylprednisolone', 'glucocorticoid'],
   dilution: ['c1v1', 'concentration', 'dextrose', 'reconstitution'],
 };
 
-/** Lower case, with subscript digits as plain digits (CHA₂DS₂ -> cha2ds2). */
+/**
+ * Lower case, with subscript digits as plain digits (CHA₂DS₂ -> cha2ds2) and British spellings as
+ * American ones (haemoglobin -> hemoglobin), so either finds the other.
+ */
 const normalise = (text: string) =>
-  text.toLowerCase().replace(/[₀-₉]/g, digit => String.fromCharCode(digit.charCodeAt(0) - 0x2080 + 48));
+  text
+    .toLowerCase()
+    .replace(/[₀-₉]/g, digit => String.fromCharCode(digit.charCodeAt(0) - 0x2080 + 48))
+    .replace(/[ao]e/g, 'e');
+
+/** Letters and digits only, so "phq9", "phq 9" and "PHQ-9" are the same. */
+const compact = (text: string) => text.replace(/[^a-z0-9]/g, '');
+
+interface Entry {
+  calc: Calculation;
+  id: string;
+  name: string;
+  nameParts: string[];
+  compactName: string;
+  keywords: string[];
+  specialty: string[];
+  description: string;
+}
+
+/** What each calculator can be found by, worked out once. */
+const entries = new Map<Calculation, Entry>();
+function entryFor(calc: Calculation): Entry {
+  let entry = entries.get(calc);
+  if (!entry) {
+    const name = normalise(calc.name);
+    entry = {
+      calc,
+      id: compact(normalise(calc.id)),
+      name,
+      nameParts: name.split(/[\s()\-/,]+/).filter(Boolean),
+      compactName: compact(name),
+      keywords: (KEYWORDS[calc.id] ?? []).map(normalise),
+      specialty: [calc.category, categoryName(calc.category), ...SPECIALTY_WORDS[calc.category]].map(normalise),
+      description: normalise(calc.description),
+    };
+    entries.set(calc, entry);
+  }
+  return entry;
+}
 
 /** How well one search word matches a calculator; 0 for no match. */
-function wordScore(word: string, calc: Calculation): number {
-  if (calc.id === word) return 110;
-  const name = normalise(calc.name);
-  if (name.startsWith(word)) return 100;
-  if (name.split(/[\s()\-/,]+/).some(part => part.startsWith(word))) return 80;
-  if (name.includes(word)) return 60;
-  if ((KEYWORDS[calc.id] ?? []).some(keyword => keyword.startsWith(word) || (word.length > 3 && keyword.includes(word)))) {
-    return 50;
-  }
-  const specialty = [calc.category, normalise(categoryName(calc.category)), ...SPECIALTY_WORDS[calc.category]];
-  if (specialty.some(term => term.startsWith(word))) return 30;
-  if (normalise(calc.description).includes(word)) return 20;
+function wordScore(word: string, entry: Entry): number {
+  const joined = compact(word);
+  if (joined && entry.id === joined) return 110;
+  if (entry.name.startsWith(word)) return 100;
+  if (entry.nameParts.some(part => part.startsWith(word))) return 80;
+  if (entry.name.includes(word)) return 60;
+  if (joined.length > 2 && (entry.id.startsWith(joined) || entry.compactName.startsWith(joined))) return 60;
+  if (entry.keywords.some(keyword => keyword.startsWith(word) || (word.length > 3 && keyword.includes(word)))) return 50;
+  if (entry.specialty.some(term => term.startsWith(word))) return 30;
+  if (entry.description.includes(word)) return 20;
   return 0;
 }
 
-/**
- * Calculators matching every word of the query, best matches first (the calculator's own short
- * name such as "egfr", names that start with the query, then other name matches, keywords, specialty and description). An empty query returns
- * all of them by name.
- */
-export function searchCalculations(calculations: readonly Calculation[], query: string): Calculation[] {
-  const words = normalise(query).split(/\s+/).filter(Boolean);
-  const byName = (a: Calculation, b: Calculation) => a.name.localeCompare(b.name);
-  if (words.length === 0) return [...calculations].sort(byName);
+/** Whether two words differ by at most `limit` typing mistakes: a letter wrong, missing, extra or swapped. */
+function isTypo(a: string, b: string, limit: number): boolean {
+  if (Math.abs(a.length - b.length) > limit) return false;
+  let before: number[] = [];
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    before = previous;
+    previous = row;
+  }
+  return previous[b.length] <= limit;
+}
 
+/** As wordScore, but also accepting a misspelt name, keyword or specialty. Short words are too easily mistaken. */
+function closeScore(word: string, entry: Entry): number {
+  const exact = wordScore(word, entry);
+  if (exact > 0 || word.length < 4) return exact;
+  const limit = word.length < 8 ? 1 : 2;
+  const matches = (term: string) => isTypo(word, term, limit);
+  if (matches(entry.id)) return 20;
+  if (entry.nameParts.some(matches)) return 15;
+  if (entry.keywords.some(keyword => keyword.split(' ').some(matches))) return 10;
+  return entry.specialty.some(matches) ? 5 : 0;
+}
+
+type Score = (word: string, entry: Entry) => number;
+
+/** Calculators for which every word scores, best first. */
+function rank(calculations: readonly Calculation[], words: string[], score: Score): Calculation[] {
   const scored: { calc: Calculation; score: number }[] = [];
   for (const calc of calculations) {
-    let score = 0;
-    for (const word of words) {
-      const s = wordScore(word, calc);
-      if (s === 0) {
-        score = 0;
-        break;
-      }
-      score += s;
-    }
-    if (score > 0) scored.push({ calc, score });
+    const entry = entryFor(calc);
+    const scores = words.map(word => score(word, entry));
+    if (scores.every(value => value > 0)) scored.push({ calc, score: scores.reduce((sum, value) => sum + value, 0) });
   }
-  return scored.sort((a, b) => b.score - a.score || byName(a.calc, b.calc)).map(entry => entry.calc);
+  return scored.sort((a, b) => b.score - a.score || byName(a.calc, b.calc)).map(({ calc }) => calc);
+}
+
+const byName = (a: Calculation, b: Calculation) => a.name.localeCompare(b.name);
+
+/** The query as separate words, and as one ("cha2ds2 vasc" is one name). */
+const readQuery = (query: string) => {
+  const words = normalise(query).split(/\s+/).filter(word => compact(word) !== '');
+  return { words, joined: compact(words.join('')) };
+};
+
+/**
+ * Calculators matching every word of the query, best matches first: the calculator's own short
+ * name such as "egfr", names that start with the query, then keywords, other name matches,
+ * specialty and description. An empty query returns all of them by name.
+ */
+export function searchCalculations(calculations: readonly Calculation[], query: string): Calculation[] {
+  if (query.trim() === '') return [...calculations].sort(byName);
+  const { words, joined } = readQuery(query);
+  if (words.length === 0) return [];
+  const phrase = words.join(' ');
+  const results = rank(calculations, words, (word, entry) => {
+    const score = wordScore(word, entry);
+    // The whole query as a keyword ("bp", "kidney function") beats names that merely start the same way.
+    return score > 0 && score < 85 && entry.keywords.includes(phrase) ? 85 : score;
+  });
+  if (results.length > 0 || words.length === 1) return results;
+  // "phq 9" and "cha2ds2 vasc" are single names typed with a space.
+  return rank(calculations, [joined], (word, entry) =>
+    entry.id.startsWith(word) || entry.compactName.startsWith(word) ? 60 : 0,
+  );
+}
+
+/** As searchCalculations, but when nothing matches, `close` is true and the results allow for spelling mistakes. */
+export function searchWithSuggestions(
+  calculations: readonly Calculation[],
+  query: string,
+): { results: Calculation[]; close: boolean } {
+  const results = searchCalculations(calculations, query);
+  if (results.length > 0) return { results, close: false };
+  const { words } = readQuery(query);
+  const suggestions = words.length > 0 ? rank(calculations, words, closeScore) : [];
+  return { results: suggestions, close: suggestions.length > 0 };
 }

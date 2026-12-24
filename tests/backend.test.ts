@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { localBackend, localFeedback } from '@/services/backend/local';
+import { localBackend } from '@/services/backend/local';
 import { BackendError } from '@/services/backend/types';
 
 const PROFILE = { name: 'Ada Lovelace', role: 'doctor' as const, specialty: 'nephrology' as const };
@@ -55,11 +55,5 @@ describe('on-device stand-in backend', () => {
   it('needs a signed-in user for account data', async () => {
     await expect(localBackend.loadUserData()).rejects.toBeInstanceOf(BackendError);
     await expect(localBackend.updateProfile(PROFILE)).rejects.toBeInstanceOf(BackendError);
-  });
-
-  it('keeps feedback in order', async () => {
-    await localBackend.sendFeedback({ kind: 'idea', message: 'First', platform: 'web' });
-    await localBackend.sendFeedback({ kind: 'problem', message: 'Second', calculatorId: 'egfr', platform: 'web' });
-    expect((await localFeedback()).map(f => f.message)).toEqual(['First', 'Second']);
   });
 });

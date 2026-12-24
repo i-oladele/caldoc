@@ -211,6 +211,12 @@ export function runCalculator(config: CalculatorConfig, raw: CalculatorValues): 
   }
 }
 
+/** How many of the fields that must be filled in have been, for the progress count on long forms. */
+export function progress(config: CalculatorConfig, values: CalculatorValues): { answered: number; total: number } {
+  const needed = config.fields.filter(field => field.type !== 'checkbox' && field.required !== false);
+  return { answered: needed.filter(field => !isBlank(values[field.id])).length, total: needed.length };
+}
+
 /** A number from checked values ('' or a missing optional field gives NaN). */
 export const num = (values: CalculatorValues, id: string): number => {
   const value = values[id];

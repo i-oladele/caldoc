@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Run by Node, not in the app.
+    files: ['scripts/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
 ]);

@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { CalculatorList } from '@/components/CalculatorList';
 import { Page, SectionTitle } from '@/components/ui';
-import { colors } from '@/constants/colors';
+import { themedStyles } from '@/context/ThemeContext';
 import { CALCULATIONS, categoryName } from '@/data/calculations';
 import { searchCalculations, SPECIALTIES } from '@/utils/search';
 
 export default function BrowseScreen() {
+  const styles = useStyles();
   return (
     <Page title="All calculators" subtitle={`${CALCULATIONS.length} calculators in ${SPECIALTIES.length} specialties.`}>
       <Head>
@@ -30,11 +31,13 @@ export default function BrowseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    marginBottom: 8,
-  },
-  heading: {
-    color: colors.textMuted,
-  },
-});
+const useStyles = themedStyles(colors =>
+  StyleSheet.create({
+    section: {
+      marginBottom: 8,
+    },
+    heading: {
+      color: colors.textMuted,
+    },
+  }),
+);

@@ -2,7 +2,7 @@
 
 Text to paste into App Store Connect and the Google Play Console. Character limits are noted; every entry fits. Anything in [square brackets] is still to be decided.
 
-The privacy answers assume accounts and feedback are connected to a server. If CalDoc launches without them, see "If accounts and feedback are left out" at the end.
+The privacy answers assume accounts are connected to a server. If CalDoc launches without them, see "If accounts are left out" at the end.
 
 ## Names
 
@@ -10,7 +10,7 @@ The privacy answers assume accounts and feedback are connected to a server. If C
 | --- | --- | --- |
 | App name (both stores) | CalDoc: Clinical Calculators | 30 |
 | Subtitle (Apple) | Medical scores and formulas | 30 |
-| Short description (Google) | 147 clinical calculators with formulas, references, SI and US units. | 80 |
+| Short description (Google) | 150 clinical calculators with formulas, references, SI and US units. | 80 |
 
 ## Promotional text (Apple, 170 characters, can be changed without a new release)
 
@@ -18,7 +18,7 @@ Find any clinical calculator in seconds: eGFR, CHA₂DS₂-VASc, CURB-65, SOFA, 
 
 ## Description (both stores, 4,000 characters)
 
-CalDoc puts 147 clinical calculators in one fast, simple app for doctors, nurses, pharmacists and students.
+CalDoc puts 150 clinical calculators in one fast, simple app for doctors, nurses, pharmacists and students.
 
 FIND IT FAST
 Search by name, condition or everyday word: "kidney" finds eGFR and creatinine clearance, "sepsis" finds SOFA, "atrial fibrillation" finds CHA₂DS₂-VASc. Filter by specialty, keep favourites, and pick up recent calculators from the sidebar.
@@ -33,7 +33,7 @@ SAFE INPUT
 Every value is checked against plausible limits for its unit, and ambiguous entries such as "1,200" are queried rather than guessed, so a wrong unit or a misplaced comma doesn't silently change a result.
 
 CALCULATORS INCLUDE
-Infectious disease: severe malaria, artesunate, artemether-lumefantrine and quinine doses, parasite count, rehydration, TB screen, tetanus, Jones and Duke criteria
+Infectious disease: severe malaria, artesunate, artemether-lumefantrine and quinine doses, parasite count, rehydration, TB screen, tetanus, rabies immunoglobulin, Jones and Duke criteria
 Cardiology: CHA₂DS₂-VASc, HAS-BLED, HEART, TIMI, Framingham, QTc, MAP, BP grade, LV mass
 Critical care: SOFA, NEWS2, shock index, lactate clearance, allowable blood loss
 Nephrology: eGFR (CKD-EPI 2021), creatinine clearance, CKD and AKI stage, Kt/V, FENa
@@ -46,8 +46,8 @@ Obstetrics: due date, Bishop, fetal weight (Hadlock, Johnson, Dare), Robson, min
 Neurology: GCS, NIHSS, Siriraj, ABCD², ICH score
 Surgery: Alvarado, Parkland, Kampala, Mannheim, RCRI, IPSS, SINBAD
 Mental health: PHQ-9, GAD-7, AUDIT-C
-Pharmacology: infusion and drip rates, dose by weight, dilution
-And more: BMI, BSA, waist ratios, ideal body weight, Glasgow-Blatchford
+Pharmacology: infusion and drip rates, dose by weight, dilution, steroid conversion
+And more: BMI, BSA, waist ratios, ideal body weight, Glasgow-Blatchford, BISAP
 
 PRIVATE BY DESIGN
 Values you enter into calculators stay on your device. No adverts, no tracking. An optional free account keeps your favourites and preferred units in step across your phone and the web.
@@ -75,7 +75,7 @@ The website must be live, with the privacy policy final (no draft notice), befor
 
 ## Notes for Apple's reviewers
 
-CalDoc is a clinical reference for healthcare professionals: 147 calculators based on published scoring systems and equations. Every calculator works without an account. Its Info tab shows the formula and the published references, and every result carries a decision-aid disclaimer, which is also shown and accepted on first launch (App Review Guideline 1.4.1).
+CalDoc is a clinical reference for healthcare professionals: 150 calculators based on published scoring systems and equations. Every calculator works without an account. Its Info tab shows the formula and the published references, and every result carries a decision-aid disclaimer, which is also shown and accepted on first launch (App Review Guideline 1.4.1).
 
 Accounts are optional and only sync favourites and preferred units. To review them, use: [demo account email] / [demo account password]. Users can delete their account in the app (Account, then Delete account).
 
@@ -119,8 +119,10 @@ To be captured from the preview builds once CalDoc runs on real devices. Require
 
 Suggested set: the home screen search; results as you type ("kidney"); eGFR with a result in µmol/L; SOFA with its organ breakdown; the Info tab with formula and references; the sidebar with favourites and recent calculators.
 
-## If accounts and feedback are left out
+## If accounts are left out
 
-- Apple App Privacy: **Data Not Collected**.
-- Google Data safety: **No data collected or shared**.
-- Remove the account sentences from the description and review notes, and the Accounts and Feedback sections from the privacy policy.
+Feedback works without an account and stores no name, email or identifier, so the only data collected is what people choose to write.
+
+- Apple App Privacy: **User content: Customer support**, for app functionality, **not linked to the user** and not used for tracking. Nothing else.
+- Google Data safety: **Other user-generated content**, optional, for app functionality. Nothing else.
+- Remove the account sentences from the description and review notes.

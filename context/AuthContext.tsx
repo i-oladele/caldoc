@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { ACCOUNTS_AND_FEEDBACK } from '@/constants/features';
+import { ACCOUNTS } from '@/constants/features';
 import { backend, type Profile, type User } from '@/services/backend';
 
 interface AuthContextType {
@@ -21,10 +21,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 /** The signed-in user, if any. Accounts are optional: everything else works without one. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(ACCOUNTS_AND_FEEDBACK);
+  const [loading, setLoading] = useState(ACCOUNTS);
 
   useEffect(() => {
-    if (!ACCOUNTS_AND_FEEDBACK) return;
+    if (!ACCOUNTS) return;
     let cancelled = false;
     backend
       .currentUser()

@@ -1,16 +1,14 @@
 /**
- * Accounts and feedback through the real screens, using the on-device stand-in backend.
+ * Accounts through the real screens, using the on-device stand-in backend.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Platform } from 'react-native';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { getCalculator } from '@/calculators';
-import { localBackend, localFeedback } from '@/services/backend/local';
+import { localBackend } from '@/services/backend/local';
 import { byTestId, queryByTestId, resetStorage, waitForCalculator } from './helpers';
 
 // Switched off in the published app (constants/features.ts); these tests keep the code working.
-jest.mock('@/constants/features', () => ({ ACCOUNTS_AND_FEEDBACK: true }));
+jest.mock('@/constants/features', () => ({ ACCOUNTS: true }));
 
 beforeEach(async () => {
   await resetStorage();
@@ -155,70 +153,5 @@ describe('accounts', () => {
 
     await signInThroughForm('ada@example.com', PASSWORD);
     await waitFor(() => expect(screen.getByText('The email or password is not right.')).toBeTruthy());
-  });
-});
-
-describe('feedback', () => {
-  it('reports a problem from a calculator, with the calculator attached', async () => {
-    await renderRouter('./app', { initialUrl: '/calculator/egfr' });
-    await waitForCalculator();
-
-    await fireEvent.press(byTestId('report-problem'));
-    await waitFor(() => expect(byTestId('feedback-calculator')).toHaveTextContent(new RegExp(getCalculator('egfr')!.name.replace(/[()]/g, '.'))));
-    expect(byTestId('feedback-preview-notice')).toBeTruthy();
-    expect(byTestId('feedback-kind-problem')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
-
-    await fireEvent.changeText(byTestId('feedback-message'), 'The result looks too low for a creatinine of 80.');
-    await fireEvent.press(byTestId('feedback-submit'));
-    await waitFor(() => expect(byTestId('feedback-sent')).toBeTruthy());
-
-    expect(await localFeedback()).toEqual([
-      expect.objectContaining({
-        kind: 'problem',
-        calculatorId: 'egfr',
-        message: 'The result looks too low for a creatinine of 80.',
-        platform: Platform.OS,
-      }),
-    ]);
-  });
-
-  it('asks for a message and a valid email', async () => {
-    await renderRouter('./app', { initialUrl: '/feedback' });
-    await waitFor(() => expect(byTestId('feedback-submit')).toBeTruthy());
-
-    await fireEvent.press(byTestId('feedback-submit'));
-    expect(screen.getByText('Please write at least 10 characters.')).toBeTruthy();
-
-    await fireEvent.changeText(byTestId('feedback-message'), 'Please add the Wells score for PE.');
-    await fireEvent.changeText(byTestId('feedback-email'), 'not-an-email');
-    await fireEvent.press(byTestId('feedback-submit'));
-    expect(screen.getByText('Enter a valid email address, or leave it empty.')).toBeTruthy();
-
-    await fireEvent.changeText(byTestId('feedback-email'), 'me@example.com');
-    await fireEvent.press(byTestId('feedback-submit'));
-    await waitFor(() => expect(byTestId('feedback-sent')).toBeTruthy());
-    expect(await localFeedback()).toEqual([expect.objectContaining({ kind: 'idea', email: 'me@example.com' })]);
-  });
-
-  it('can be detached from a calculator', async () => {
-    await renderRouter('./app', { initialUrl: '/feedback?calculator=bmi' });
-    await waitFor(() => expect(byTestId('feedback-calculator')).toBeTruthy());
-    await fireEvent.press(byTestId('feedback-clear-calculator'));
-    expect(queryByTestId('feedback-calculator')).toBeNull();
-  });
-
-  it('fills in a signed-in user\'s email and links the feedback to them', async () => {
-    await openAccount();
-    await signUpThroughForm();
-    const user = (await localBackend.currentUser())!;
-
-    await screen.unmount();
-    await renderRouter('./app', { initialUrl: '/feedback' });
-    await waitFor(() => expect(byTestId('feedback-email').props.value).toBe('ada@example.com'));
-    await fireEvent.changeText(byTestId('feedback-message'), 'Love the unit switch.');
-    await fireEvent.press(byTestId('feedback-submit'));
-    await waitFor(() => expect(byTestId('feedback-sent')).toBeTruthy());
-    await act(async () => {});
-    expect(await localFeedback()).toEqual([expect.objectContaining({ userId: user.id })]);
   });
 });
